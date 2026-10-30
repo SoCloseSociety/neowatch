@@ -184,3 +184,25 @@ Open items above are roadmap, not blockers.
 - Published: Android shell 2.1.2 / vc6 at `/app.apk` (signature + assetlinks fingerprint verified, sha256 8dd0da13...), `ANDROID_APK=/app.apk` in prod, `tv.html` links it. nginx document headers live (X-Frame-Options DENY, frame-ancestors 'none', nosniff, Referrer-Policy, HSTS).
 - Identity: SoClose rose thread (fleet rule), status palette = Sentinel House.
 - Owner-only, still open: a real TCL test of 2.1.2 (Sentinel House keeps its no-app fallback until then); which SoClose entity publishes NEOWATCH (+ SIRET) for the legal notice.
+
+## Fold audit 30/10/2026 -- cold open of the Android app (branch `fix/fold-audit-splash-home-cache`)
+
+Finding (audit of the SoClose apps on the Fold, `co.soclose.neowatch.twa`): a cold start shows a dark
+screen with nothing on it until the site's first paint, and `/api/catalog/home` took ~3.8 s from the
+phone. Measured again from the curator Mac (far from the helper VPS): `/api/health` alone 1.2 s,
+home 50.8 kB gzipped (273 kB raw), TTFB 1.3 to 1.9 s, total ~2.5 s; from the hub the same route
+answers in 0.1 s. So the server is fast; the cost is the round trip, paid in full before any pixel.
+
+- [x] Shell 2.1.4 (vc 8): a splash (ink, icon, wordmark, mint line) from the first frame until the
+      page's first paint (`onPageCommitVisible`), the offline page or 8 s; Android 12+ system splash
+      in the same ink + icon (`values-v31/themes.xml`). Guard: `check_widgets.py` shell test.
+- [x] Web: `lib/homeCache.ts` + `Home.tsx` paint the last home copy (per language + tier, nothing
+      signed, 12 h max) on the first render while the fresh payload is fetched; a copy-only screen
+      keeps the first-load retry/online logic. Suite `homecache` (33 checks, incl. the Home.tsx wiring) in `npm test`.
+- [ ] Owner: build + publish the APK (`android/README.md` Publish), deploy the web
+      (`scripts/deploy.sh`), then a cold start on the Fold: splash, then rows at once.
+
+### Review
+Code only, nothing deployed. Server untouched (its `private, no-cache` + ETag stays: the home
+payload is per tier and carries 2 h signed links, so a shared or long browser TTL was not the
+right tool; the copy lives where the app controls it and `freshChannel()` re-signs before play).

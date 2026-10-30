@@ -41,6 +41,8 @@ const SUITES = {
     env: { TTL_S: '8', RENEW_S: '3' },
     server: { JWT_TTL: '8s', JWT_RENEW_AFTER: '3s' },
   },
+  // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
+  homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('-'));
@@ -163,9 +165,9 @@ function stopServer(child) {
   });
 }
 
-function runSuite(file, env) {
+function runSuite(file, env, nodeArgs = []) {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'test', file)], { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(process.execPath, [...nodeArgs, path.join(ROOT, 'test', file)], { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     children.add(p);
     let tail = '';
     const keep = (b) => { tail = (tail + b.toString()).slice(-4000); };
@@ -201,6 +203,19 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(false).
     const s = SUITES[name];
     const t0 = Date.now();
     console.log(`\n######## ${name} (${s.file}) ########`);
+    if (s.local) {
+      // No throwaway server: a pure module test. Skipped (not failed) on a Node too old
+      // to run TypeScript sources, so the server gate still runs everywhere.
+      if (s.minNode && Number(process.versions.node.split('.')[0]) < s.minNode) {
+        console.log(`  SKIP  needs Node ${s.minNode}+ (running ${process.versions.node})`);
+        results.push({ name, ok: true, why: '', summary: 'skipped', s: 0 });
+        continue;
+      }
+      const r = await runSuite(s.file, s.env || {}, s.nodeArgs || []);
+      const m = [...r.tail.matchAll(/(\d+) passed, (\d+) failed(?:, (\d+) skipped)?/g)].pop();
+      results.push({ name, ok: r.code === 0, why: r.code === 0 ? '' : `exit ${r.code}`, summary: m ? m[0] : '', s: Math.round((Date.now() - t0) / 1000) });
+      continue;
+    }
     let srv;
     try {
       srv = await startServer(name, s.server);

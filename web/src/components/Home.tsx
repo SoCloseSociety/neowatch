@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Shuffle, CloudOff } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, getToken } from '@/lib/api';
 import { fetchNowNext, type NowNext } from '@/lib/epg';
 import { categoryLabel } from '@/lib/format';
 import { fmtAge, fmtTime, hasKey, useI18n, useT } from '@/lib/i18n';
 import type { Channel, Filters, HomeData, HomeRail } from '@/types';
 import { useCatalog, RETRY_DELAYS_MS } from '@/store/catalogStore';
+import { useAuth } from '@/store/authStore';
+import { loadHome, saveHome, type HomeTier } from '@/lib/homeCache';
 import { useUI, toast } from '@/store/uiStore';
 import { usePlayer } from '@/store/playerStore';
 import { usePrefs } from '@/store/prefsStore';
@@ -89,13 +91,20 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
   const openMulti = usePlayer((s) => s.openMulti);
   const prefs = usePrefs((s) => s.prefs);
   const prefsLoaded = usePrefs((s) => s.loaded);
+  const tier: HomeTier = useAuth((s) => !!s.user?.premium) ? 'premium' : 'free';
+  const tierRef = useRef(tier);
+  tierRef.current = tier;
 
-  const [data, setData] = useState<HomeData | null>(null);
+  // The first frame shows the last copy of this home (lib/homeCache: no signed link,
+  // 12 h max) while the fresh payload is fetched: a cold open paints rows at once
+  // instead of a 2 to 4 s skeleton on a far network (Fold audit, 30/10/2026).
+  const [data, setData] = useState<HomeData | null>(() => loadHome(lang, tier));
+  const dataLang = useRef<string | null>(data ? lang : null); // the language of the rows shown
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [epg, setEpg] = useState<Record<string, NowNext>>({});
   const [heroKey, setHeroKey] = useState<string | null>(null);
-  const loadedAt = useRef(0);
+  const loadedAt = useRef(0); // 0 while the rows shown are only the stored copy
   const rootRef = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const collapsedRef = useRef(false);
@@ -139,13 +148,27 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
   // rows already shown; a failed first load shows one honest state + Retry.
   useEffect(() => {
     let alive = true;
+    // A language change: its stored copy first (rail titles in that language), if any.
+    if (dataLang.current !== lang) {
+      const cached = loadHome(lang, tierRef.current);
+      if (cached) {
+        setData(cached);
+        dataLang.current = lang;
+      }
+    }
     api
       .get<HomeData>(`/catalog/home?lang=${lang}`)
       .then((d) => {
         if (!alive) return;
         loadedAt.current = Date.now();
-        setData({ rails: d.rails || [], featured: d.featured || [] });
+        const fresh = { rails: d.rails || [], featured: d.featured || [] };
+        setData(fresh);
+        dataLang.current = lang;
         setFailed(false);
+        // A token sent but no account resolved yet (refresh() failed, its retry pending):
+        // this payload may be the premium one while tier still says free. Not stored
+        // under the wrong key; the next answer, once the account is known, is.
+        if (!getToken() || useAuth.getState().user) saveHome(lang, tierRef.current, fresh);
       })
       .catch(() => {
         if (!alive) return;
@@ -158,14 +181,15 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
 
   // A failed FIRST load retries on its own, with the grid's backoff, and at once
   // when the network comes back (a TV booted before its Wi-Fi, WEB-6). A failed
-  // refresh keeps the rows shown (the staleness check below retries it).
+  // refresh keeps the rows shown (the staleness check below retries it). Rows that
+  // are only the stored copy count as a first load: they keep retrying too.
   const failures = useRef(0);
   useEffect(() => {
     if (!failed) {
       failures.current = 0;
       return;
     }
-    if (data) return;
+    if (data && loadedAt.current) return;
     const delay = RETRY_DELAYS_MS[Math.min(failures.current, RETRY_DELAYS_MS.length - 1)];
     failures.current += 1;
     const retry = () => setReload((n) => n + 1);
