@@ -206,6 +206,31 @@ class TestShell(unittest.TestCase):
         # Under the fullscreen theme adjustResize is ignored (API 23-29).
         self.assertIn("if (!isTv) followKeyboard();", self.code)
 
+    def test_a_cold_start_shows_the_splash_until_the_page_paints(self):
+        # Fold audit (30/10/2026): a dark screen for the whole first round trip. The splash
+        # must be up before the first load and go on the page's first paint, on the offline
+        # page (its Retry must be reachable) and after a cap, so it can never stick.
+        self.assertRegex(self.code, r"createWebView\(\);\s*showSplash\(\);\s*load\(start\);")
+        m = re.search(r"public void onPageCommitVisible\(WebView view, String url\) \{(.*?)\n {8}\}", self.code, re.S)
+        self.assertIsNotNone(m)
+        self.assertIn("hideSplash()", m.group(1))
+        m = re.search(r"private void showError\(String url\) \{(.*?)\n {4}\}", self.code, re.S)
+        self.assertIsNotNone(m)
+        self.assertIn("hideSplash()", m.group(1))
+        self.assertRegex(self.code, r"SPLASH_MAX_MS = \d[\d_]*L;")
+        self.assertIn("handler.postDelayed(splashCap, SPLASH_MAX_MS)", self.code)
+        # House style: ink, the icon, the wordmark in bone, mint from the fleet tokens (never a literal).
+        self.assertIn("R.drawable.ic_launcher_fg", self.code)
+        self.assertIn("R.color.w_texte", self.code)
+        self.assertIn("R.color.w_menthe", self.code)
+        self.assertNotIn("setFocusable(true)", re.search(r"private void showSplash\(\) \{(.*?)\n {4}\}", self.code, re.S).group(1))
+        # Android 12+: the system splash wears the same ink and icon (one continuous screen).
+        v31 = (RES / "values-v31" / "themes.xml").read_text(encoding="utf-8")
+        self.assertIn('name="android:windowSplashScreenBackground">@color/bg<', v31)
+        self.assertIn('name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg<', v31)
+        for item in re.findall(r'<item name="([^"]+)">', (RES / "values" / "themes.xml").read_text(encoding="utf-8").split("Theme.NeoWatch.Options")[0]):
+            self.assertIn(f'<item name="{item}">', v31, f"values-v31 must repeat {item}")
+
 
     def test_widget_options_keep_unsaved_choices_on_recreation(self):
         # No configChanges on WidgetConfigActivity: a rotation recreates it before Done.

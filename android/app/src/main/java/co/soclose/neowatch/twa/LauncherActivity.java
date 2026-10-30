@@ -1,5 +1,7 @@
 package co.soclose.neowatch.twa;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -22,6 +24,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,6 +43,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONException;
@@ -69,7 +76,10 @@ import java.util.regex.Pattern;
  *  - on a TV, the web app's TV switch (localStorage nw.tv) is set for every page of ours;
  *  - a main-frame load error shows a small dark "No connection" page that retries every 10 s;
  *  - a file the page makes itself (a blob: of ours, e.g. "Download my data") is saved by the
- *    shell: the WebView never saves an a[download] itself, and no other app can open a blob:.
+ *    shell: the WebView never saves an a[download] itself, and no other app can open a blob:;
+ *  - a cold start shows a splash (ink, the icon, the wordmark, a mint line) until the page's
+ *    first paint, the offline page, or SPLASH_MAX_MS, whichever comes first (2.1.4): before
+ *    it the screen stayed dark for the whole first round trip (Fold audit, 30/10/2026).
  */
 public class LauncherActivity extends Activity {
 
@@ -82,6 +92,10 @@ public class LauncherActivity extends Activity {
     private static final long RETRY_MS = 10_000L;
     private static final long KEEP_ON_POLL_MS = 15_000L;
     private static final long BACK_JS_TIMEOUT_MS = 300L;
+    // The splash goes at the page's first paint; this cap only covers a WebView that never
+    // reports one (a hung load shows the dark page and the offline logic takes over).
+    private static final long SPLASH_MAX_MS = 8_000L;
+    private static final long SPLASH_FADE_MS = 220L;
     private static final String STATE_URL = "neowatch.url";
     private static final String RETRY_URL = "neowatch-shell://retry";
     // A blob: the page created (URL.createObjectURL), so of our origin. Strict, so it can be
@@ -118,9 +132,12 @@ public class LauncherActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable retryTask = this::retryNow;
     private final Runnable keepOnTask = this::updateKeepScreenOn;
+    private final Runnable splashCap = this::hideSplash;
 
     private FrameLayout root;
     private WebView web;
+    private View splash;                // cold start only, over the WebView until its first paint
+    private ObjectAnimator splashPulse; // the mint line's breath, cancelled with the splash
     private WebView errorView;          // created lazily, only on the first error
     private View customView;            // fullscreen <video>
     private WebChromeClient.CustomViewCallback customCallback;
@@ -154,6 +171,7 @@ public class LauncherActivity extends Activity {
         String start = restored != null ? restored : fromIntent != null ? fromIntent : START_URL;
 
         createWebView();
+        showSplash();
         load(start);
     }
 
@@ -377,7 +395,14 @@ public class LauncherActivity extends Activity {
         }
 
         @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            // The new page's first paint (API 23+): the site is on screen, the splash goes.
+            if (view == web) hideSplash();
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
+            if (view == web) hideSplash();   // a WebView that reported no commit (cached page)
             if (!mainFrameFailed && showingError) hideError();
         }
 
@@ -472,6 +497,7 @@ public class LauncherActivity extends Activity {
         if (url != null && isOwnUrl(Uri.parse(url))) failedUrl = url;
         else if (failedUrl == null) failedUrl = currentUrl != null ? currentUrl : START_URL;
         exitFullscreen();
+        hideSplash();                        // the offline page, with its Retry, must be seen
         if (errorView == null) createErrorView();
         if (!showingError) {
             showingError = true;
@@ -534,6 +560,75 @@ public class LauncherActivity extends Activity {
         });
         errorView.setVisibility(View.GONE);
         root.addView(errorView, matchParent());
+    }
+
+    // ------------------------------------------------------------------ splash (cold start)
+
+    /**
+     * What the screen shows between the first frame and the site's first paint: the Lunaire
+     * ink, the icon, the wordmark in bone, and a thin mint line that breathes (mint = alive,
+     * from the fleet tokens in colors.xml). Plain views over the WebView, none focusable, so
+     * the D-pad and the keys still reach the page; the pulse honours the system animator
+     * scale (off = still). Removed by hideSplash() on the page's first paint, on the offline
+     * page, or after SPLASH_MAX_MS.
+     */
+    private void showSplash() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(BG);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_launcher_fg);   // the adaptive foreground: its own safe margin
+        icon.setContentDescription(getString(R.string.app_name));
+        int side = dp(144);
+        box.addView(icon, new LinearLayout.LayoutParams(side, side));
+
+        TextView word = new TextView(this);
+        word.setText(R.string.app_name);
+        word.setTextColor(getColor(R.color.w_texte));
+        word.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        word.setLetterSpacing(0.18f);
+        word.setIncludeFontPadding(false);
+        if (Build.VERSION.SDK_INT >= 26) word.setTypeface(getResources().getFont(R.font.plex_sans));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wp.topMargin = dp(4);
+        box.addView(word, wp);
+
+        View line = new View(this);
+        line.setBackgroundColor(getColor(R.color.w_menthe));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(2));
+        lp.topMargin = dp(28);
+        box.addView(line, lp);
+        ObjectAnimator pulse = ObjectAnimator.ofFloat(line, View.ALPHA, 1f, 0.25f);
+        pulse.setDuration(900L);
+        pulse.setRepeatMode(ValueAnimator.REVERSE);
+        pulse.setRepeatCount(ValueAnimator.INFINITE);
+        pulse.start();
+        splashPulse = pulse;
+
+        splash = box;
+        root.addView(box, matchParent());
+        handler.removeCallbacks(splashCap);
+        handler.postDelayed(splashCap, SPLASH_MAX_MS);
+    }
+
+    private void hideSplash() {
+        handler.removeCallbacks(splashCap);
+        final View v = splash;
+        if (v == null) return;
+        splash = null;
+        final ObjectAnimator pulse = splashPulse;
+        splashPulse = null;
+        v.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction(() -> {
+            if (pulse != null) pulse.cancel();   // an infinite animator must not outlive its view
+            root.removeView(v);
+        }).start();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     // ------------------------------------------------------------------ files the page makes

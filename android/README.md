@@ -1,4 +1,4 @@
-# NEOWATCH for Android TV -- WebView shell (v2.1.3)
+# NEOWATCH for Android TV -- WebView shell (v2.1.4)
 
 A minimal native Android app that shows `https://neowatch.soclose.co` full-screen in the
 device's **system WebView**. One Activity (`LauncherActivity.java`), zero third-party
@@ -8,7 +8,7 @@ dependencies, a ~250 kB APK. Since v2.1.0 it also carries three **phone home-scr
 - Package: **`co.soclose.neowatch.twa`** (FROZEN: Sentinel House launches the app by this
   package, and `web/public/.well-known/assetlinks.json` is bound to it). The `.twa` suffix is
   historical; the app is no longer a TWA.
-- versionCode **7**, versionName **2.1.3** (2.1.2 was versionCode 6, 2.1.1 was 5, 2.1.0 was 4, 2.0.0 was 3), minSdk 23, targetSdk 34, compileSdk 35.
+- versionCode **8**, versionName **2.1.4** (2.1.3 was versionCode 7, 2.1.2 was 6, 2.1.1 was 5, 2.1.0 was 4, 2.0.0 was 3), minSdk 23, targetSdk 34, compileSdk 35.
 - Signed with the **existing** NEOWATCH key (alias `my-key-alias`, SHA-256
   `C8:6E:CD:...:F2:61`), so it installs over v1/v2 and the verified deep links keep working.
 
@@ -32,6 +32,7 @@ so the app now hosts the site in its own WebView. Same package, same key, same d
 | User agent | default WebView UA + `" NeoWatchTV/2.0"`: the web app can detect the shell with `/NeoWatchTV\//.test(navigator.userAgent)`. |
 | TV mode | On a TV (`UI_MODE_TYPE_TELEVISION` or the leanback feature), every page of ours gets `localStorage nw.tv = "1"` at page start (2.1.1). That is the web app's TV switch (`web/src/lib/device.ts`): 10-foot layout, focus ring, D-pad autofocus on "Watch now". The TV WebView user agent does not say "TV", so before 2.1.1 the shell ran the site in desktop mode on a TV and the first OK after launch did nothing (no element had focus). Phones never get the flag. |
 | Look | No action bar, fullscreen/immersive, `#05070a` window + WebView background set before the first load (no white flash). |
+| Splash (2.1.4) | A cold start shows the Lunaire ink with the icon, the NEOWATCH wordmark in bone and a thin mint line that breathes (`showSplash()`, plain views over the WebView, none focusable: keys still reach the page). It goes with a 220 ms fade on the page's **first paint** (`onPageCommitVisible`), on the offline page (its Retry must be seen) or after 8 s, whichever comes first; never on a warm deep link (`onNewIntent`). Android 12+ (`values-v31/themes.xml`) draws its system splash in the same ink with the same icon, so start-up is one continuous screen. Before: the screen stayed dark for the whole first round trip (2 to 4 s on a far network; Fold audit, 30/10/2026). |
 | Soft keyboard (phones) | Under a fullscreen window `adjustResize` is ignored (API 23 to 29), so the window never shrank for the keyboard and a field in the lower half (sign-in password, register) stayed under it. The shell pads its root by the part of the screen the keyboard covers (`getWindowVisibleDisplayFrame`, more than 15% of the screen = a keyboard); where the window does resize, that part is 0 and nothing changes. Not on a TV. |
 | Downloads | A file the page makes itself (a `blob:` of our origin, the account's "Download my data") is saved by the shell: the WebView never saves an `a[download]` itself and no other app can open a `blob:`. The page reads the blob (`fetch`, as text, 2 MB max) into `window.__nwSave[<random key>]` and the shell polls it with `evaluateJavascript` (no JavaScript interface, which iframes would see too). API 29+: written to Downloads (no permission). API 23 to 28: a "save as" screen. A toast always says whether the file was saved. Any other download URL goes to the system like a foreign link. |
 | Fullscreen video | `onShowCustomView` / `onHideCustomView`; Back leaves fullscreen first. |
@@ -255,3 +256,14 @@ The launcher icon is the owner-picked NeoWatch icon "screen + play + live dot" i
 `drawable-nodpi/ic_launcher_{bg,fg,mono}.png` (monochrome = Android 13+ themed icons), plus
 square and round mipmaps for older launchers. The TV banner is regenerated from the new
 `web/public/icon-512.png` by `tools/make_icons.py` (banner only now). Same checks as 2.1.2.
+
+## 2.1.4 (versionCode 8, 30/10/2026): a splash on cold start
+Fold audit finding: the app opened on a dark screen with nothing on it until the site's first
+paint (the whole first round trip, 2 to 4 s on a far network). The shell now shows a splash
+(ink, icon, wordmark, mint line; see the "Splash" row above) until `onPageCommitVisible`, the
+offline page or 8 s, and the Android 12+ system splash wears the same ink and icon. The web
+side of the same finding (the home rows painted from a stored copy while
+`/api/catalog/home` answers) ships with the site, not the APK. Guarded by
+`tools/check_widgets.py` (`test_a_cold_start_shows_the_splash_until_the_page_paints`). Same
+release checks as 2.1.2; no device run yet (owner checklist: a cold start on the Fold and on a
+TV shows the splash, then the home; airplane mode shows the offline page with Retry focused).
