@@ -206,3 +206,60 @@ answers in 0.1 s. So the server is fast; the cost is the round trip, paid in ful
 Code only, nothing deployed. Server untouched (its `private, no-cache` + ETag stays: the home
 payload is per tier and carries 2 h signed links, so a shared or long browser TTL was not the
 right tool; the copy lives where the app controls it and `freshChannel()` re-signs before play).
+
+## Streaming UI 19/12/2026 -- design, responsiveness, connectivity (branch `design/streaming-ui`)
+
+Owner (FR, translated): "improve the design and responsiveness of the NeoWatch app, take inspiration
+from Netflix, keep upgrading structure, design and connectivity". Read: the PATTERNS of a streaming
+app, in NEOWATCH's own identity (BrandMark rose point + wordmark, IBM Plex, Lunaire/Doux palette).
+Nothing of Netflix's name, logo, red, type or exact layouts. Base: `9054de1` (home copy on cold open).
+
+Spec (rules kept: one `.btn-primary` per screen, one card = one button with no inner control,
+bone focus ring, 12 px floor, sentences <= 12 words, EN/FR/RU for every string, transform/opacity
+animations only, content never overflows its card, first row inside the first screen):
+
+### Lot D1 -- shell
+- [ ] Top bar: on Home it lies over the hero, transparent (a dark top scrim) at the top of the page,
+      solid + hairline once the page scrolls (scroll of `<main>`, read with one capture listener).
+      Over the art the bar wears the Lunaire inks in both styles (`.sur-image` token block), so Doux
+      stays readable on the dark hero. Every other page keeps the solid bar in the flow.
+- [ ] Home: the Premium/install strip moves below the first rows (a banner row) instead of pushing
+      the hero down; other pages keep it under the bar.
+- [ ] Footer: the BrandMark (rose point) instead of a red dot (red = live/alert only).
+- [ ] Offline: one strip under the bar on every page while the device is offline ("saved channels
+      stay available"), a toast when the network comes back.
+
+### Lot D2 -- hero + details sheet
+- [ ] Hero runs under the bar (its height grows by the bar, so the first row does not move down),
+      the channel's own logo plate above the title on the art, EPG progress when the programme is
+      known, actions: Watch now (primary), More info (secondary), Surprise me (quiet).
+- [ ] Details sheet (`DetailsSheet.tsx`, a uiStore layer: history entry, Back closes, focus trapped
+      and restored): art or logo, LIVE pill, category overline, name, meta, now/next + progress,
+      Watch (the dialog's one primary), My list, Multi-view, Channel page, "More like this" (same
+      category, 8 cards). Long programme text behind "More" (line clamp + toggle).
+- [ ] Opening it from a card without an inner control: right click / long press (contextmenu), the
+      `i` key, the remote Info key (457 / "Info"), and on a fine pointer an info glyph on the card
+      (a span, mouse only, aria-hidden: keyboard and remote keep `i` / Info).
+
+### Lot D3 -- rows + cards
+- [ ] Edge paddles on rows (fine pointer only, shown on row hover, hidden at each end, aria-hidden
+      + tabindex -1: arrows stay the keyboard path), replacing the header chevrons.
+- [ ] Card quick info on hover/focus, inside the 16:9 plate (no clipping by the track): play glyph,
+      programme now + progress, or country/language/quality. A thin progress line under the plate
+      when the programme on air is known.
+- [ ] Skeletons: a shimmer (transform only, off under reduced motion), same box sizes as the cards.
+
+### Lot D4 -- connectivity (client only, additive)
+- [ ] `api.get`: a 20 s timeout (AbortController) so a stalled network ends in the retry path
+      instead of an endless skeleton; error status 0 = network.
+- [ ] Home: rows shown from the stored copy or an older payload while a refresh fails -> a quiet
+      notice "Showing the last saved list." + Try again; back online -> refetch at once.
+- [ ] Prefetch on idle (not on Save-Data / 2g): the player chunk (hls.js) once Home has rows, so the
+      first Watch does not wait for 160 kB gzip; logos stay `loading="lazy"` with fixed boxes.
+- Untouched: `HlsVideo.tsx` (the fallback chain), the server, the frozen contract. No muted live
+  preview in the hero: it would pull hls.js + a live stream into every Home open (bandwidth on the
+  shared host, TV SoCs) -- the poster (category art + logo plate) stays.
+
+### Gates
+- [ ] typecheck, build, `npm test`, `--keys`, verify-design home/grid/detail x desktop/phone/tv/tv1080
+      with `--measure` (+ FR/RU on home), screenshots read.
