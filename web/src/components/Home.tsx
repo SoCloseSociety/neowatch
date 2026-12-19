@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Shuffle, CloudOff } from 'lucide-react';
+import { Play, Shuffle, CloudOff, Info, RotateCw } from 'lucide-react';
 import { api, getToken } from '@/lib/api';
 import { fetchNowNext, type NowNext } from '@/lib/epg';
 import { categoryLabel } from '@/lib/format';
@@ -12,11 +12,14 @@ import { loadHome, saveHome, type HomeTier } from '@/lib/homeCache';
 import { useUI, toast } from '@/store/uiStore';
 import { usePlayer } from '@/store/playerStore';
 import { usePrefs } from '@/store/prefsStore';
-import { effectiveTheme, useSettings } from '@/store/settingsStore';
 import { Rail, ROW_MAX } from './Rail';
 import { countryLabel, languageLabel, monogram, qualityLabel, type PlayFn } from './ChannelCard';
-import { AmbianceImg, Button, CardSkeleton, EmptyState, LivePill, Meta } from './ui';
+import { AmbianceImg, BrandMark, Button, CardSkeleton, EmptyState, LivePill, LogoImg, Meta } from './ui';
 import { insideTvShell } from './Install';
+import { PromoStrip } from './PromoStrip';
+import { useOnline } from './TopBar';
+import { ambianceOf, progressOf } from '@/lib/ambiance';
+import { prefetchPlayer } from '@/lib/prefetch';
 import { imgSrc } from '@/lib/img';
 import { isTV, prefersReducedMotion } from '@/lib/device';
 
@@ -26,24 +29,6 @@ import { isTV, prefersReducedMotion } from '@/lib/device';
 // the channel "Watch now" plays.
 
 type Featured = HomeData['featured'][number];
-
-// Hero artwork by the channel's OWN category, never by rail (DESIGN-1). Anything
-// else gets the logo window. /hero.webp is never used here.
-const AMBIANCE: Record<string, string> = {
-  sports: 'sport', foot: 'sport',
-  movies: 'cinema', series: 'cinema', animation: 'cinema', classic: 'cinema',
-  music: 'music',
-  news: 'news', business: 'news', weather: 'news', legislative: 'news', documentary: 'news',
-};
-function ambianceOf(ch: Featured | null): string | null {
-  if (!ch) return null;
-  const c0 = ch.categories?.[0];
-  if (c0 && AMBIANCE[c0]) return AMBIANCE[c0];
-  // The server's heroCategory counts only when the channel really carries it.
-  const hc = ch.heroCategory;
-  if (hc && ch.categories?.includes(hc) && AMBIANCE[hc]) return AMBIANCE[hc];
-  return null;
-}
 
 // A complete filter patch, so a tile or "See all" replaces the view instead of merging.
 const VIEW: Partial<Filters> = { category: null, country: null, language: null, q: '', foot: false, favoritesOnly: false, onlineOnly: false, hideGeoBlocked: false };
@@ -87,6 +72,8 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
   const meta = useCatalog((s) => s.meta);
   const setPricing = useUI((s) => s.setPricing);
   const setInstall = useUI((s) => s.setInstall);
+  const openDetails = useUI((s) => s.openDetails);
+  const online = useOnline();
   const homeVersion = useUI((s) => s.homeVersion);
   const openMulti = usePlayer((s) => s.openMulti);
   const prefs = usePrefs((s) => s.prefs);
@@ -200,6 +187,19 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
       window.removeEventListener('online', retry);
     };
   }, [failed, data, reload]);
+
+  // A failed REFRESH (rows already on screen) refetches as soon as the network is
+  // back; the first-load path above has its own 'online' listener.
+  useEffect(() => {
+    if (online && failed && data && loadedAt.current) setReload((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
+
+  // Rows on screen: warm the player chunk on idle, so the first Watch starts at once.
+  const hasRows = !!data;
+  useEffect(() => {
+    if (hasRows) prefetchPlayer();
+  }, [hasRows]);
 
   // WEB-22: a TV left on Home refetches before its signed links expire, and
   // when it comes back to the foreground with an old payload.
@@ -317,7 +317,27 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
       className="[:root[data-tv]_&]:flow-root [:root[data-tv]_&]:transition-transform [:root[data-tv]_&]:duration-300 [:root[data-tv]_&]:ease-out"
       style={collapsed ? { transform: 'translateY(calc(-280 * var(--u)))' } : undefined}
     >
-      <Hero hero={hero} now={heroNow} collapsed={collapsed} onWatch={() => (hero ? play(hero, { queue: featured }) : surprise())} onSurprise={surprise} />
+      <Hero
+        hero={hero}
+        now={heroNow}
+        collapsed={collapsed}
+        onWatch={() => (hero ? play(hero, { queue: featured }) : surprise())}
+        onInfo={hero ? () => openDetails(hero) : undefined}
+        onSurprise={surprise}
+      />
+
+      {/* Rows from the stored copy or an older payload while the refresh fails:
+          say so, keep them, offer a retry (WEB-24 covers the no-rows case below). */}
+      {data && failed && (
+        <div role="status" className="mx-[var(--gouttiere)] mt-[var(--ecart-rangees)] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-line bg-[var(--bg-1)] py-1 pl-[var(--pad-carte)] pr-1.5">
+          <CloudOff size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
+          <p className="m-0 min-w-0 flex-1 basis-[180px] py-1.5 text-sous text-ink-2 [overflow-wrap:anywhere]">{t('home.stale')}</p>
+          <button type="button" onClick={() => setReload((n) => n + 1)} className="btn btn-quiet shrink-0 px-3 text-ink">
+            <RotateCw size={15} aria-hidden="true" />
+            {t('empty.tryAgain')}
+          </button>
+        </div>
+      )}
 
       {/* Rows. A failed first load: one state with Retry (WEB-24). */}
       {!data && failed ? (
@@ -362,6 +382,8 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
               />
             ))}
           </Rail>
+          {/* Premium / install banner between the rows (the hero keeps the first screen). */}
+          <PromoStrip inline />
           {rails.map((rail) => (
             <Rail
               key={rail.key}
@@ -379,10 +401,7 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
       <footer className="mt-[calc(var(--ecart-rangees)*2)] border-t [:root[data-tv]_&]:mb-[calc(-280*var(--u))] border-line px-[var(--gouttiere)] pb-12 pt-10">
         <div className="flex flex-wrap gap-x-16 gap-y-10">
           <div className="max-w-[300px]">
-            <div className="mb-3 flex items-center gap-2.5">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--red)]" />
-              <span translate="no" className="brand text-sous text-ink">NeoWatch</span>
-            </div>
+            <BrandMark as="p" className="m-0 mb-3 text-ink" />
             <p className="m-0 text-sous text-ink-2">{t('footer.tagline')}</p>
           </div>
           <FooterCol
@@ -421,19 +440,29 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
 }
 
 // ── Hero ────────────────────────────────────────────────────────────────
-function Hero({ hero, now, collapsed, onWatch, onSurprise }: { hero: Featured | null; now: NowNext['now']; collapsed: boolean; onWatch: () => void; onSurprise: () => void }) {
+function Hero({
+  hero,
+  now,
+  collapsed,
+  onWatch,
+  onInfo,
+  onSurprise,
+}: {
+  hero: Featured | null;
+  now: NowNext['now'];
+  collapsed: boolean;
+  onWatch: () => void;
+  /** Opens the details sheet of the hero channel (none while there is no hero). */
+  onInfo?: () => void;
+  onSurprise: () => void;
+}) {
   const t = useT();
-  useSettings((s) => s.theme); // re-render on a style switch
   // The scrim tokens stay dark in Doux too: doubling them under the art keeps the
-  // text column dark, and the primary and the focus ring flip to light so they
-  // still stand out on it.
-  const heroStyle = {
-    background: 'var(--voile-hero), var(--voile-hero), var(--bg-0)',
-    ...(effectiveTheme() === 'doux'
-      ? { '--primaire-fond': 'var(--encre-image)', '--primaire-encre': 'var(--t1)', '--focus-anneau': 'var(--encre-image)', '--focus-halo': 'var(--t1)' }
-      : {}),
-  } as React.CSSProperties;
+  // text column dark, and `.sur-image` gives the hero the Lunaire inks in both
+  // styles (primary, pills, secondary button and focus ring all read on the dark art).
+  const heroStyle = { background: 'var(--voile-hero), var(--voile-hero), var(--bg-0)' } as React.CSSProperties;
   const amb = ambianceOf(hero);
+  const progress = progressOf(now);
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => setLogoFailed(false), [hero?.url]);
   const cat = hero?.categories?.find((c) => c !== 'undefined');
@@ -474,13 +503,16 @@ function Hero({ hero, now, collapsed, onWatch, onSurprise }: { hero: Featured | 
   return (
     <section
       data-hero=""
-      className="relative flex h-[min(60vh,480px)] overflow-hidden sm:h-[min(45vh,420px)] [:root[data-tv]_&]:h-[calc(600*var(--u))]"
+      // Runs under the transparent top bar on a computer / phone (--sous-barre = the
+      // bar's height there, 0 on TV): the bar's height is added, so row 1 stays put.
+      className="sur-image relative flex h-[calc(min(60vh,480px)+var(--sous-barre))] overflow-hidden sm:h-[calc(min(45vh,420px)+var(--sous-barre))] [:root[data-tv]_&]:h-[calc(600*var(--u))]"
       style={heroStyle}
     >
       {/* Visual: the category artwork in the right 62 % ("window"), else the logo window */}
       <div aria-hidden="true" className="absolute inset-0 sm:left-[38%]">
         {amb ? (
-          <AmbianceImg key={amb} name={amb} sizes="(min-width: 640px) 62vw, 100vw" className="absolute inset-0 animate-fade-in" />
+          // Its left edge fades into the page (no seam under the transparent bar).
+          <AmbianceImg key={amb} name={amb} sizes="(min-width: 640px) 62vw, 100vw" className="fondu-gauche absolute inset-0 animate-fade-in" />
         ) : hero ? (
           <div key={hero.url} className="absolute inset-0 flex animate-fade-in items-start justify-end p-4 transition-opacity duration-300 sm:items-center sm:justify-center sm:p-8" style={fade}>
             <div className="flex aspect-[520/320] w-[46%] max-w-[520px] items-center justify-center rounded-card bg-[var(--surface-carte)] shadow-[inset_0_0_0_1px_var(--line)] sm:w-[78%]">
@@ -496,7 +528,23 @@ function Hero({ hero, now, collapsed, onWatch, onSurprise }: { hero: Featured | 
       <div aria-hidden="true" className="scrim-hero pointer-events-none absolute inset-0" />
 
       {/* Text column on the scrim: no chips behind text laid on the photo */}
-      <div className="relative flex w-full max-w-[calc(620px_+_var(--gouttiere))] flex-col justify-end gap-3 px-[var(--gouttiere)] pb-[clamp(16px,3.5vh,36px)]">
+      <div
+        className="relative flex w-full min-w-0 max-w-[calc(620px_+_var(--gouttiere))] flex-col justify-end gap-3 px-[var(--gouttiere)] pb-[clamp(16px,3.5vh,36px)] [:root[data-tv]_&]:max-w-[calc(1100*var(--u)_+_var(--gouttiere))]"
+        // The remote's Info key (or `i`) on a hero button opens the hero's details.
+        onKeyDown={(e) => {
+          if (!onInfo || e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.key === 'i' || e.key === 'I' || e.key === 'Info' || e.keyCode === 457) {
+            e.preventDefault();
+            onInfo();
+          }
+        }}
+      >
+        {/* The channel's own logo on its plate, over the art (the logo window already shows it otherwise). */}
+        {hero && amb && hero.logo && (
+          <span aria-hidden="true" className="grid h-12 w-[84px] place-items-center rounded-field bg-[var(--plaque)] shadow-[inset_0_0_0_1px_var(--line)] transition-opacity duration-300 sm:h-14 sm:w-[100px] [:root[data-tv]_&]:h-[calc(96*var(--u))] [:root[data-tv]_&]:w-[calc(170*var(--u))]" style={fade}>
+            <LogoImg key={hero.url} src={hero.logo} w={320} width={100} height={56} fallback={null} className="h-auto max-h-[70%] w-auto max-w-[78%] object-contain" />
+          </span>
+        )}
         <div className="flex min-w-0 items-center gap-3 transition-opacity duration-300" style={fade} aria-hidden={collapsed || undefined}>
           {hero?.online === true && <LivePill pulse />}
           {hero && (
@@ -511,13 +559,31 @@ function Hero({ hero, now, collapsed, onWatch, onSurprise }: { hero: Featured | 
           {hero ? hero.name : t('home.heroEmptyTitle')}
         </h1>
         <p className="text-on-image m-0 line-clamp-2 max-w-[520px] text-corps opacity-90 transition-opacity duration-300" style={fade} aria-hidden={collapsed || undefined}>{sentence}</p>
+        {progress != null && (
+          <span aria-hidden="true" className="block h-1 w-[min(320px,100%)] overflow-hidden rounded-pill bg-[rgba(242,246,248,.2)] transition-opacity duration-300" style={fade}>
+            <span className="block h-full rounded-pill bg-[var(--encre-image)]" style={{ width: `${progress}%` }} />
+          </span>
+        )}
         {hero && <span aria-hidden="true" className="thread transition-opacity duration-300" style={fade} />}
         <div ref={actionsRef} className="mt-1 flex flex-wrap items-center gap-2.5 transition-transform duration-300 ease-out" style={slide(shift.actions)}>
           <Button variant="primary" data-autofocus="" icon={<Play size={18} fill="currentColor" aria-hidden="true" />} onClick={onWatch}>
             {t('home.watch')}
           </Button>
-          <Button variant="secondary" icon={<Shuffle size={17} aria-hidden="true" />} onClick={onSurprise}>
-            {t('home.surprise')}
+          {onInfo && (
+            <Button variant="secondary" icon={<Info size={17} aria-hidden="true" />} onClick={onInfo}>
+              {t('home.moreInfo')}
+            </Button>
+          )}
+          {/* Third action: quiet; on a phone a round icon (named for assistive tech) so the row stays one line. */}
+          <Button
+            variant={onInfo ? 'quiet' : 'secondary'}
+            icon={<Shuffle size={17} aria-hidden="true" />}
+            onClick={onSurprise}
+            aria-label={onInfo ? t('home.surprise') : undefined}
+            title={onInfo ? t('home.surprise') : undefined}
+            className={onInfo ? 'text-on-image max-sm:w-[var(--btn-h)] max-sm:px-0' : undefined}
+          >
+            <span className={onInfo ? 'max-sm:hidden' : undefined}>{t('home.surprise')}</span>
           </Button>
         </div>
         {hero && (q || heroLang || hero.checkedAt) && (
@@ -553,7 +619,7 @@ function RowSkeletons() {
       {[0, 1, 2].map((r) => (
         <div key={r} className="mt-[var(--ecart-rangees)]">
           <div className="mb-3 px-[var(--gouttiere)]">
-            <div className="h-4 w-44 rounded bg-[var(--bg-2)]" />
+            <div className="shimmer h-4 w-44 max-w-full rounded bg-[var(--bg-2)]" />
           </div>
           <div className="flex gap-[var(--ecart-cartes)] overflow-hidden pl-[var(--gouttiere)]">
             {Array.from({ length: 6 }).map((_, i) => (

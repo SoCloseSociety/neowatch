@@ -58,4 +58,14 @@ export const home = {
   'count.countries.many': { en: '{n} countries', fr: '{n} pays', ru: '{n} стран' },
   'count.countries.other': { en: '{n} countries', fr: '{n} pays', ru: '{n} страны' },
   'search.onAirAndNext': { en: 'On air and coming up', fr: 'À l’antenne et à venir', ru: 'В эфире и далее' },
+  // Streaming UI (19/12): hero, cards, details sheet, stale rows
+  'home.moreInfo': { en: 'More info', fr: 'Plus d’infos', ru: 'Подробнее' },
+  'home.stale': { en: 'Showing the last saved list.', fr: 'Voici la dernière liste enregistrée.', ru: 'Показан последний сохранённый список.' },
+  'card.moreInfo': { en: 'More info', fr: 'Plus d’infos', ru: 'Подробнее' },
+  'details.openPage': { en: 'Channel page', fr: 'Page de la chaîne', ru: 'Страница канала' },
+  'details.more': { en: 'More', fr: 'Voir plus', ru: 'Ещё' },
+  'details.less': { en: 'Less', fr: 'Voir moins', ru: 'Свернуть' },
+  'details.noGuide': { en: 'No schedule for this channel right now.', fr: 'Pas de programme pour cette chaîne en ce moment.', ru: 'Сейчас нет программы для этого канала.' },
+  'details.live': { en: 'A live channel, on air around the clock.', fr: 'Une chaîne en direct, à l’antenne en continu.', ru: 'Канал в прямом эфире, круглосуточно.' },
+  'details.moreLike': { en: 'More like this', fr: 'Dans le même genre', ru: 'Похожие каналы' },
 } satisfies Dict;

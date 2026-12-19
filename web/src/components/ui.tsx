@@ -277,7 +277,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function CardSkeleton() {
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-card border border-line bg-[var(--surface-carte)]">
+    <div aria-hidden="true" className="shimmer rounded-card border border-line bg-[var(--surface-carte)]">
       <div className="aspect-video bg-[var(--bg-2)]" />
       <div className="space-y-1.5 p-2">
         <div className="h-2.5 w-3/4 rounded bg-[var(--bg-3)]" />

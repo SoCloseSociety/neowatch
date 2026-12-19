@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { Info, Play } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { Channel, HealthStatus } from '@/types';
 import type { Programme } from '@/lib/epg';
@@ -8,11 +9,21 @@ import { useUI } from '@/store/uiStore';
 import type { PlayOptions } from '@/store/playerStore';
 import { HealthPill, Pill } from './ui';
 import { imgSrc } from '@/lib/img';
+import { progressOf } from '@/lib/ambiance';
 
 // One card = one button = one action (spec 2.4): click, OK, Enter and Space all
 // play (a locked custom-playlist channel opens Pricing). No inner controls: the
-// list, multi-view and channel page live in the player and on the detail page.
+// list, multi-view and channel page live in the details sheet, the player and on
+// the detail page. The details sheet opens without a second control: right click
+// or long press (contextmenu), the `i` key, the remote's Info key; on a fine
+// pointer an info glyph shows on hover (a mouse-only span, the keys stay the path).
 // Verifier contract: data-card + data-key=<stream url> (focus restore on Back).
+
+/** Keys that open the details sheet from a focused card ("Info" on remotes: 457). */
+function isInfoKey(e: React.KeyboardEvent) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  return e.key === 'i' || e.key === 'I' || e.key === 'Info' || e.keyCode === 457;
+}
 
 export type PlayFn = (ch: Channel, opts?: PlayOptions) => void;
 
@@ -100,6 +111,7 @@ export const isGeo = (ch: Channel) => /geo-?block/i.test(ch.label || '');
 export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPlay, queue, now, next, inRow, wide, className }: Props) {
   const t = useT();
   const setPricing = useUI((s) => s.setPricing);
+  const openDetails = useUI((s) => s.openDetails);
   const [imgFailed, setImgFailed] = useState(false);
   const locked = !!ch.locked;
   const offline = !locked && health === 'offline';
@@ -109,6 +121,7 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
   const legend = next ? t('card.nextAt', { time: fmtTime(next.start), title: next.title }) : null;
 
   const activate = () => (locked ? setPricing(true) : onPlay(ch, { queue, originKey: ch.url }));
+  const progress = progressOf(now);
 
   return (
     <button
@@ -116,6 +129,15 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
       data-card=""
       data-key={ch.url}
       onClick={activate}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openDetails(ch);
+      }}
+      onKeyDown={(e) => {
+        if (!isInfoKey(e)) return;
+        e.preventDefault();
+        openDetails(ch);
+      }}
       className={clsx(
         'lift group relative flex shrink-0 snap-start flex-col rounded-card text-left',
         inRow ? (wide ? 'w-[var(--carte-l-large)]' : 'w-[var(--carte-l)]') : 'w-full',
@@ -140,6 +162,43 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
         ) : (
           <span aria-hidden="true" translate="no" className="font-mono text-titre2 font-semibold text-[color:var(--plaque-encre)]">
             {monogram(ch.name)}
+          </span>
+        )}
+        {/* Quick info on hover / focus, inside the plate (the track never clips it):
+            a play glyph and, when the guide knows it, the programme on air. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-end gap-2 p-[var(--pad-carte)] opacity-0 transition-opacity duration-d1 group-hover:opacity-100 group-focus-visible:opacity-100"
+          style={{ background: 'var(--voile-image)' }}
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--encre-image)] text-[color:var(--fond-image)] [:root[data-tv]_&]:h-[calc(60*var(--u))] [:root[data-tv]_&]:w-[calc(60*var(--u))]">
+            <Play size={16} fill="currentColor" className="ml-0.5" />
+          </span>
+          {now && (
+            <span translate="no" className="text-on-image min-w-0 truncate pb-1.5 text-sous font-semibold">
+              {now.title}
+            </span>
+          )}
+        </span>
+        {/* Programme progress (guide known): a hairline at the plate's foot. */}
+        {progress != null && (
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-[rgba(242,246,248,.18)]">
+            <span className="block h-full bg-[var(--encre-image)]" style={{ width: `${progress}%` }} />
+          </span>
+        )}
+        {/* Fine pointer: an info glyph opens the details sheet (mouse only, see top). */}
+        {!locked && (
+          <span
+            aria-hidden="true"
+            title={t('card.moreInfo')}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              openDetails(ch);
+            }}
+            className="absolute right-2 top-2 hidden h-8 w-8 place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface-pill-image)] text-[color:var(--encre-image)] opacity-0 transition-opacity duration-d1 group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:grid [:root[data-tv]_&]:!hidden"
+          >
+            <Info size={16} />
           </span>
         )}
         {/* Corner state: glyph + word, never colour alone */}

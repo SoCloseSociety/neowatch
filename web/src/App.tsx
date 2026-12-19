@@ -16,6 +16,7 @@ import { ProgramSearch } from './components/ProgramSearch';
 import { Preferences } from './components/Preferences';
 import { Account } from './components/Account';
 import { Spinner, EmptyState, ToastHost, BrandMark } from './components/ui';
+import { loadPlayer, loadMulti } from './lib/prefetch';
 
 // A deploy replaces the hashed chunks: a tab opened before it fails to load a
 // lazy page ("Failed to fetch dynamically imported module"). Reload ONCE to get
@@ -67,8 +68,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 // Lazy-loaded: these pull in hls.js: keep it out of the initial bundle so the
 // channel grid loads fast; the player chunk loads on first play / multi-screen.
 // Opening either one fetches both: switching from one to the other never waits.
-const loadPlayer = () => import('./components/Player');
-const loadMulti = () => import('./components/MultiView');
+// (lib/prefetch.ts: the same imports, so Home can warm the chunk on idle.)
 const Player = lazy(() => { void loadMulti().catch(() => {}); return loadPlayer().then((m) => ({ default: m.Player })); });
 const MultiView = lazy(() => { void loadPlayer().catch(() => {}); return loadMulti().then((m) => ({ default: m.MultiView })); });
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
@@ -78,8 +78,9 @@ const LinkDevice = lazy(() => import('./components/LinkDevice').then((m) => ({ d
 const Films = lazy(() => import('./components/Films').then((m) => ({ default: m.Films })));
 const Radios = lazy(() => import('./components/Radios').then((m) => ({ default: m.Radios })));
 const Legal = lazy(() => import('./components/Legal').then((m) => ({ default: m.Legal })));
+const DetailsSheet = lazy(() => import('./components/DetailsSheet').then((m) => ({ default: m.DetailsSheet })));
 import { useAuth } from './store/authStore';
-import { useCatalog } from './store/catalogStore';
+import { useCatalog, isHomeView } from './store/catalogStore';
 import { usePlayer, type PlayOptions } from './store/playerStore';
 import { useUI } from './store/uiStore';
 import { usePrefs } from './store/prefsStore';
@@ -194,7 +195,7 @@ function Browse() {
     play(ch, opts);
   };
   // Default view = welcoming home (discover). Any filter/search switches to the grid.
-  const isHome = !f.category && !f.country && !f.language && !f.q.trim() && !f.foot && !f.favoritesOnly && !f.onlineOnly && !f.hideGeoBlocked;
+  const isHome = isHomeView(f);
   // The grid list loads only when the grid shows (Home has its own rows, TV-11),
   // and again when the account or Premium changes. A filter change already
   // started its own load (setFilters): no second request then.
@@ -207,7 +208,8 @@ function Browse() {
   }, [isHome, catalogKey, loadChannels]);
   return (
     <main className="flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[1760px]">
+      {/* Home runs full bleed (hero art edge to edge on wide screens and TVs); the grid keeps its measure. */}
+      <div className={isHome ? 'w-full' : 'mx-auto w-full max-w-[1760px]'}>
         {isHome ? (
           <Home onPlay={onPlay} />
         ) : (
@@ -289,6 +291,7 @@ function AppShell() {
   const loadMeta = useCatalog((s) => s.loadMeta);
   const current = usePlayer((s) => s.current);
   const multiOpen = usePlayer((s) => s.multiOpen);
+  const detailsOpen = useUI((s) => s.detailsOpen);
 
   useEffect(() => {
     applyTheme();
@@ -439,6 +442,7 @@ function AppShell() {
           keyed by channel: zapping keeps its sound and focus (it resets the video). */}
       <Suspense fallback={null}>{current && <Player channel={current} />}</Suspense>
       <Suspense fallback={null}>{multiOpen && <MultiView />}</Suspense>
+      <Suspense fallback={null}>{detailsOpen && <DetailsSheet />}</Suspense>
       <Settings />
       <Login />
       <Pricing />

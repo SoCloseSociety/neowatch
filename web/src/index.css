@@ -58,6 +58,8 @@
   --voile-image: linear-gradient(180deg, rgba(5,7,10,0) 30%, rgba(5,7,10,.86) 100%);
   --voile-hero: linear-gradient(90deg, rgba(5,7,10,.9) 0, rgba(5,7,10,.55) 38%, rgba(5,7,10,.08) 70%),
                 linear-gradient(180deg, rgba(5,7,10,0) 0, rgba(5,7,10,0) 30%, rgba(5,7,10,.92) 62%, rgba(5,7,10,1) 80%);
+  /* Behind the transparent top bar on the hero (dark in both styles, like the hero). */
+  --voile-barre: linear-gradient(180deg, rgba(5,7,10,.82) 0, rgba(5,7,10,.5) 55%, rgba(5,7,10,0) 100%);
   --primaire-fond: var(--t1);
   --primaire-encre: var(--bg-1);
   --focus-anneau: var(--t1);
@@ -115,6 +117,11 @@
   --panneau-l: min(520px, 42vw);
   --menu-l: 240px;
   --dock-h: calc(68px + env(safe-area-inset-bottom, 0px));
+  /* The top bar's full height (its row + the safe-area padding of the header rule
+     below), and how much of it lies over the page: the Home hero runs under the bar
+     (lib: TopBar sets data-barre="image"), every other page starts below it. */
+  --barre-h: calc(var(--entete-h) + max(0.5rem, env(safe-area-inset-top, 0px)));
+  --sous-barre: 0px;
   /* motion + focus */
   --d1: 180ms;
   --d2: 240ms;
@@ -216,6 +223,44 @@
 }
 /* TV (10-foot): the wall's 1920 design units, the same --k idea as tableau.css.
    At 960 CSS px (TCL DPR 2), 24u = 12px. Set by lib/device.ts before render. */
+:root[data-barre="image"] {
+  --sous-barre: var(--barre-h);
+}
+/* Over the hero art (the transparent top bar), both styles wear the Lunaire inks:
+   the hero is dark in Doux too, so its bar must read light on it. A token block:
+   the values are the Lunaire ones above, byte for byte. */
+.sur-image {
+  color-scheme: dark;
+  --t1: #e9eef2;
+  --t2: #97a6b2;
+  --t3: #7c8a96;
+  --bg-1: #0a0d10;
+  --bg-2: #0e1318;
+  --bg-3: #121922;
+  --line: rgba(160,185,205,.13);
+  --line-strong: rgba(170,195,215,.26);
+  --mint: #34e5a0;
+  --amber: #e8b13a;
+  --red: #ff5e5e;
+  --rose: #f9a8d4;
+  --identite: #f9a8d4;
+  --surface-pill: rgba(10,13,16,.8);
+  --surface-menu: #0e1318;
+  --primaire-fond: #e9eef2;
+  --primaire-encre: #0a0d10;
+  --focus-anneau: #e9eef2;
+  --focus-halo: #05070a;
+  --ombre-menu: 0 18px 50px -18px rgba(0,0,0,.85);
+  --ink: 233 238 242;
+  --ink-2: 151 166 178;
+  --ink-3: 124 138 150;
+  --line-rgb: 160 185 205;
+}
+/* Doux: the ring on the art keeps its light trait; its halo is the page ink (dark),
+   so the pair still reads as THE focus of this style (bone + halo, never colour alone). */
+:root[data-theme="doux"] .sur-image {
+  --focus-halo: #27221d;
+}
 :root[data-tv] {
   --u: calc(100vw / 1920);
   --ts-titre: calc(66 * var(--u));
@@ -549,6 +594,28 @@
     height: 0;
     width: 0;
   }
+  /* Row edge paddles (Rail.tsx, fine pointer only): the page colour fades in under
+     the round button, so the cards slide beneath it. */
+  .paddle-prev {
+    background: linear-gradient(90deg, var(--e-fond) 0, var(--e-fond) 30%, transparent 100%);
+  }
+  .paddle-next {
+    background: linear-gradient(270deg, var(--e-fond) 0, var(--e-fond) 30%, transparent 100%);
+  }
+  /* Loading boxes: a light band slides across (transform only; reduced motion
+     stops it with every other animation). */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0, var(--line-soft) 40%, var(--line) 50%, var(--line-soft) 60%, transparent 100%);
+    transform: translateX(-100%);
+    animation: nwShimmer 1.6s var(--ease) infinite;
+  }
   /* A 16:9 card surface (Lot A ChannelCard). */
   .card-surface {
     position: relative;
@@ -566,6 +633,14 @@
   .text-on-image {
     color: var(--encre-image);
     text-shadow: var(--ombre-texte-ciel);
+  }
+  /* The hero art (right 62 % from 640 px) fades in from its left edge: no seam
+     where the picture starts, under the transparent top bar. Alpha mask only. */
+  @media (min-width: 640px) {
+    .fondu-gauche {
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+    }
   }
   /* The ONE identity thread under the hero sentence (SoClose rose). */
   .thread {
@@ -614,6 +689,9 @@
   .nw-thin { scrollbar-width: thin; }
 }
 
+@keyframes nwShimmer {
+  to { transform: translateX(100%); }
+}
 @keyframes nwPoint {
   0% { opacity: 1; }
   50%, 100% { opacity: .35; }

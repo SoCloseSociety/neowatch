@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Search, X, Clock, User } from 'lucide-react';
-import { useCatalog } from '@/store/catalogStore';
+import { Search, X, Clock, User, WifiOff } from 'lucide-react';
+import { useCatalog, isHomeView } from '@/store/catalogStore';
 import { usePlayer } from '@/store/playerStore';
-import { useUI } from '@/store/uiStore';
+import { useUI, toast } from '@/store/uiStore';
 import { useAuth } from '@/store/authStore';
 import { useT, fmtNum, fmtTime } from '@/lib/i18n';
 import { debounce } from '@/lib/format';
+import { isTV } from '@/lib/device';
 import { AvatarMenu } from './AvatarMenu';
 import { BrandMark } from './ui';
 
@@ -26,7 +27,8 @@ export const NAV = [
   { to: '/radios', key: 'nav.radio', end: false },
 ] as const;
 
-function useOnline() {
+/** navigator.onLine, live (offline strip, Home refetch when the network returns). */
+export function useOnline() {
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   useEffect(() => {
     const on = () => setOnline(true);
@@ -82,7 +84,8 @@ function focusFirstResult(deadline = Date.now() + 4000) {
 }
 
 function useNarrow() {
-  const q = '(max-width: 480px)';
+  // Under 1024 px the doors leave the box little room: the short placeholder.
+  const q = '(max-width: 1023px)';
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
   useEffect(() => {
     const m = window.matchMedia?.(q);
@@ -92,6 +95,24 @@ function useNarrow() {
     return () => m.removeEventListener?.('change', on);
   }, []);
   return narrow;
+}
+
+/** The page's own scroller (<main>) has left its top: read with one capture listener
+ *  (scroll does not bubble), so no page has to report it. */
+function useMainScrolled(active: boolean, pathname: string) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const read = () => setScrolled((document.querySelector('main')?.scrollTop || 0) > 24);
+    read();
+    const onScroll = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (el && el.tagName === 'MAIN') setScrolled(el.scrollTop > 24);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, [active, pathname]);
+  return active && scrolled;
 }
 
 export function TopBar() {
@@ -109,6 +130,31 @@ export function TopBar() {
   const user = useAuth((s) => s.user);
   const t = useT();
   const narrow = useNarrow();
+  const online = useOnline();
+
+  // Home (hero + rows): the bar lies over the hero art, transparent at the top of
+  // the page and solid once it scrolls. The TV keeps the solid bar in the flow (its
+  // hero collapses under the focus, measured against a bar above the page).
+  const homeView = useCatalog((s) => isHomeView(s.filters));
+  const gated = useAuth((s) => !!s.config?.requireAuth && !s.user);
+  const overlay = pathname === '/' && homeView && !gated && !isTV();
+  const scrolled = useMainScrolled(overlay, pathname);
+  const onImage = overlay && !scrolled;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (overlay) root.dataset.barre = 'image';
+    else delete root.dataset.barre;
+    return () => {
+      delete root.dataset.barre;
+    };
+  }, [overlay]);
+
+  // Back online after a cut: say so once (the pages refetch on their own).
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) toast(t('net.backOnline'), { ok: true });
+    wasOnline.current = online;
+  }, [online, t]);
 
   const [local, setLocal] = useState(filterQ);
   // Typing on another page goes to the results (the grid lives on '/'): a search
@@ -192,8 +238,15 @@ export function TopBar() {
   const initials = user ? (user.name || user.email).trim().slice(0, 2).toUpperCase() : '';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[var(--entete-h)] w-full max-w-[1760px] items-center gap-3 px-[var(--gouttiere)]">
+    <header
+      className={clsx('top-0 z-30', overlay ? 'absolute inset-x-0' : 'sticky', onImage && 'sur-image')}
+      // On the art: the bar's own background is the dark top scrim (so it is, for
+      // the eye and for the design verifier, text laid on an image).
+      style={onImage ? { backgroundImage: 'var(--voile-barre)' } : undefined}
+    >
+      {/* The solid bar fades in (opacity only) once the page scrolls; any page but Home has it. */}
+      <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-0 border-b border-line bg-surface/90 backdrop-blur-xl transition-opacity duration-d2', onImage ? 'opacity-0' : 'opacity-100')} />
+      <div className={clsx('relative mx-auto flex h-[var(--entete-h)] w-full items-center gap-3 px-[var(--gouttiere)]', overlay || isTV() ? 'max-w-none' : 'max-w-[1760px]')}>
         {/* Brand + status point */}
         <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1" title={t('shell.home')}>
           <BrandMark className="text-ink" />
@@ -239,7 +292,7 @@ export function TopBar() {
 
         {/* Search */}
         <div ref={searchRef} className="relative ml-auto min-w-0 flex-1 md:max-w-[420px]">
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 sm:left-3.5 -translate-y-1/2 text-ink-3" />
           <input
             ref={inputRef}
             type="search"
@@ -264,7 +317,9 @@ export function TopBar() {
             placeholder={narrow ? t('nav.search') : t('search.placeholder')}
             aria-label={t('search.placeholder')}
             enterKeyHint="search"
-            className="input h-[var(--btn-h)] min-h-0 w-full rounded-pill pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden"
+            // The right padding makes room for the clear button only when there is text
+            // (a 360 px phone keeps its "Search" placeholder readable).
+            className={clsx('input h-[var(--btn-h)] min-h-0 w-full rounded-pill pl-9 sm:pl-10 [&::-webkit-search-cancel-button]:hidden', local ? 'pr-10' : 'pr-3')}
           />
           {local && (
             <button
@@ -326,6 +381,15 @@ export function TopBar() {
           <AvatarMenu />
         </div>
       </div>
+      {/* Offline: one line on every page, under the bar (never hidden behind it). */}
+      {!online && (
+        <div role="status" className="relative border-t border-line bg-[var(--bg-2)]">
+          <p className="mx-auto m-0 flex w-full items-center gap-2.5 px-[var(--gouttiere)] py-2 text-sous text-ink">
+            <WifiOff size={16} aria-hidden="true" className="shrink-0 text-[color:var(--amber)]" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t('net.offline')}</span>
+          </p>
+        </div>
+      )}
     </header>
   );
 }
