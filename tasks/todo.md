@@ -219,47 +219,69 @@ bone focus ring, 12 px floor, sentences <= 12 words, EN/FR/RU for every string, 
 animations only, content never overflows its card, first row inside the first screen):
 
 ### Lot D1 -- shell
-- [ ] Top bar: on Home it lies over the hero, transparent (a dark top scrim) at the top of the page,
+- [x] Top bar: on Home it lies over the hero, transparent (a dark top scrim) at the top of the page,
       solid + hairline once the page scrolls (scroll of `<main>`, read with one capture listener).
       Over the art the bar wears the Lunaire inks in both styles (`.sur-image` token block), so Doux
       stays readable on the dark hero. Every other page keeps the solid bar in the flow.
-- [ ] Home: the Premium/install strip moves below the first rows (a banner row) instead of pushing
+- [x] Home: the Premium/install strip moves below the first rows (a banner row) instead of pushing
       the hero down; other pages keep it under the bar.
-- [ ] Footer: the BrandMark (rose point) instead of a red dot (red = live/alert only).
-- [ ] Offline: one strip under the bar on every page while the device is offline ("saved channels
+- [x] Footer: the BrandMark (rose point) instead of a red dot (red = live/alert only).
+- [x] Offline: one strip under the bar on every page while the device is offline ("saved channels
       stay available"), a toast when the network comes back.
 
 ### Lot D2 -- hero + details sheet
-- [ ] Hero runs under the bar (its height grows by the bar, so the first row does not move down),
+- [x] Hero runs under the bar (its height grows by the bar, so the first row does not move down),
       the channel's own logo plate above the title on the art, EPG progress when the programme is
       known, actions: Watch now (primary), More info (secondary), Surprise me (quiet).
-- [ ] Details sheet (`DetailsSheet.tsx`, a uiStore layer: history entry, Back closes, focus trapped
+- [x] Details sheet (`DetailsSheet.tsx`, a uiStore layer: history entry, Back closes, focus trapped
       and restored): art or logo, LIVE pill, category overline, name, meta, now/next + progress,
       Watch (the dialog's one primary), My list, Multi-view, Channel page, "More like this" (same
       category, 8 cards). Long programme text behind "More" (line clamp + toggle).
-- [ ] Opening it from a card without an inner control: right click / long press (contextmenu), the
+- [x] Opening it from a card without an inner control: right click / long press (contextmenu), the
       `i` key, the remote Info key (457 / "Info"), and on a fine pointer an info glyph on the card
       (a span, mouse only, aria-hidden: keyboard and remote keep `i` / Info).
 
 ### Lot D3 -- rows + cards
-- [ ] Edge paddles on rows (fine pointer only, shown on row hover, hidden at each end, aria-hidden
+- [x] Edge paddles on rows (fine pointer only, shown on row hover, hidden at each end, aria-hidden
       + tabindex -1: arrows stay the keyboard path), replacing the header chevrons.
-- [ ] Card quick info on hover/focus, inside the 16:9 plate (no clipping by the track): play glyph,
+- [x] Card quick info on hover/focus, inside the 16:9 plate (no clipping by the track): play glyph,
       programme now + progress, or country/language/quality. A thin progress line under the plate
       when the programme on air is known.
-- [ ] Skeletons: a shimmer (transform only, off under reduced motion), same box sizes as the cards.
+- [x] Skeletons: a shimmer (transform only, off under reduced motion), same box sizes as the cards.
 
 ### Lot D4 -- connectivity (client only, additive)
-- [ ] `api.get`: a 20 s timeout (AbortController) so a stalled network ends in the retry path
+- [x] `api.get`: a 20 s timeout (AbortController) so a stalled network ends in the retry path
       instead of an endless skeleton; error status 0 = network.
-- [ ] Home: rows shown from the stored copy or an older payload while a refresh fails -> a quiet
+- [x] Home: rows shown from the stored copy or an older payload while a refresh fails -> a quiet
       notice "Showing the last saved list." + Try again; back online -> refetch at once.
-- [ ] Prefetch on idle (not on Save-Data / 2g): the player chunk (hls.js) once Home has rows, so the
+- [x] Prefetch on idle (not on Save-Data / 2g): the player chunk (hls.js) once Home has rows, so the
       first Watch does not wait for 160 kB gzip; logos stay `loading="lazy"` with fixed boxes.
 - Untouched: `HlsVideo.tsx` (the fallback chain), the server, the frozen contract. No muted live
   preview in the hero: it would pull hls.js + a live stream into every Home open (bandwidth on the
   shared host, TV SoCs) -- the poster (category art + logo plate) stays.
 
 ### Gates
-- [ ] typecheck, build, `npm test`, `--keys`, verify-design home/grid/detail x desktop/phone/tv/tv1080
+- [x] typecheck, build, `npm test`, `--keys`, verify-design home/grid/detail x desktop/phone/tv/tv1080
       with `--measure` (+ FR/RU on home), screenshots read.
+
+### Review (19/12, branch `design/streaming-ui`, not deployed)
+- Gates: typecheck + build green (main bundle 377.4 -> 387.2 kB, gzip 119.6 -> 122.3 kB;
+  DetailsSheet lazy 7.3 kB / 3.1 kB gzip); `npm test` ALL SUITES PASSED (520 passed, 1 skipped:
+  contract 39, integration 66, proxy 70, img 57, account 83, catalog 45, hardening 39, session 88,
+  homecache 33); `--keys` 575 keys, 0 incomplete, 0 unknown; e2e smoke 15/15 on a throwaway server.
+- verify-design `--measure`, 0 faults: 44 runs (11 pages x desktop/phone/tv/tv1080, EN), 24 runs
+  (home + grid x 3 formats x FR/RU x Lunaire/Doux), 24 final runs after the last bar change, 9 runs
+  (multi/films/radios). The only noise was 429s from the logo relay's per-IP limit (600/min) when
+  the verifier loads 20+ pages a minute; a re-run on a fresh server is clean.
+- First row top (CSS px): desktop 566 -> 511, phone 624 -> 570, TV 423 -> 377, TV 1080 820 -> 746.
+- Gestures identical to the base build: land -> play 1, search -> play 4, TV Back restores focus,
+  TV sign-in QR first. Details sheet -> Watch -> player -> Escape: focus back on the launching card
+  (desktop + TV); browser Back closes the sheet and stays on Home; the info glyph never plays.
+- Doux fix found by the verifier: on the art the ring keeps its light trait and the halo is the
+  page ink (`:root[data-theme="doux"] .sur-image`), and the bar's own background is the scrim.
+- Left out on purpose: a muted live preview in the hero (hls.js + a live stream on every Home
+  open: host bandwidth, TV SoCs, and it would touch HlsVideo.tsx); auto-rotating hero (spec 2.2:
+  the channel you read is the channel Watch plays); `content-visibility` on rows (spatialNav reads
+  card rects); the transparent bar on TV (the hero collapse is measured against a bar above the page).
+- Owner: review, then deploy (`scripts/deploy.sh`) after merging; the branch carries `9054de1` +
+  `110d1da` (Fold audit, not yet on origin/main).
