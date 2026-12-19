@@ -77,19 +77,36 @@ export function adoptToken(next: string | null | undefined): boolean {
   return true;
 }
 
-async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
+/** A GET that has not fully answered by then is abandoned (a stalled network, a TV
+ *  on a dying Wi-Fi): the caller's retry path runs instead of an endless spinner. */
+export const GET_TIMEOUT_MS = 25_000;
+
+async function request<T>(path: string, opts: RequestInit = {}, timeoutMs = 0): Promise<T> {
   const headers = new Headers(opts.headers);
   const sent = token;
   if (sent) headers.set('Authorization', `Bearer ${sent}`);
   if (opts.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
 
-  const res = await fetch(`/api${path}`, { ...opts, headers });
-  // Sliding session: the server hands back a fresh token once the current one is past
-  // its renewal threshold. Swap it in (and to the other tabs via localStorage) -- but
-  // never resurrect a session that was signed out while this request was in flight.
-  adoptToken(res.headers.get('X-Renewed-Token'));
-  const ct = res.headers.get('content-type') || '';
-  const data = ct.includes('application/json') ? await res.json() : await res.text();
+  // The timer covers the headers AND the body (a body that trickles in is a stall too).
+  const ctrl = timeoutMs > 0 && !opts.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let res: Response;
+  let data: unknown;
+  try {
+    res = await fetch(`/api${path}`, ctrl ? { ...opts, headers, signal: ctrl.signal } : { ...opts, headers });
+    // Sliding session: the server hands back a fresh token once the current one is past
+    // its renewal threshold. Swap it in (and to the other tabs via localStorage) -- but
+    // never resurrect a session that was signed out while this request was in flight.
+    adoptToken(res.headers.get('X-Renewed-Token'));
+    const ct = res.headers.get('content-type') || '';
+    data = ct.includes('application/json') ? await res.json() : await res.text();
+  } catch (e) {
+    // Status 0 = no answer (offline, timeout): never an HTTP verdict about the account.
+    if (ctrl?.signal.aborted) throw new ApiError('timeout', 0, null);
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   if (!res.ok) {
     const msg = (data && (data as any).error) || res.statusText;
     // WEB-11: a revoked or expired token is ignored by the server (requests run as
@@ -115,7 +132,7 @@ export class ApiError extends Error {
 }
 
 export const api = {
-  get: <T>(p: string) => request<T>(p),
+  get: <T>(p: string, o: { timeoutMs?: number } = {}) => request<T>(p, {}, o.timeoutMs ?? GET_TIMEOUT_MS),
   post: <T>(p: string, body?: unknown) =>
     request<T>(p, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
   put: <T>(p: string, body?: unknown) =>
