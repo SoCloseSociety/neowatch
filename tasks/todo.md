@@ -206,3 +206,16 @@ answers in 0.1 s. So the server is fast; the cost is the round trip, paid in ful
 Code only, nothing deployed. Server untouched (its `private, no-cache` + ETag stays: the home
 payload is per tier and carries 2 h signed links, so a shared or long browser TTL was not the
 right tool; the copy lives where the app controls it and `freshChannel()` re-signs before play).
+
+## Search audit 27/12/2026 (branch `feat/search-engine-v3`)
+
+- [x] Search engine `server/src/search.js` (spacing, accents, Cyrillic, other names, country / language / category in 3 languages, filler words, typos, ranking); radios and guide on the same rules.
+- [x] Web: superseded requests and stream checks aborted (results 3.8 s -> under 0.2 s while typing), a new search leaves the open category, "Search all channels" on an empty filtered search, "Close to" title, no late URL echo over the words typed.
+- [x] Search box usable at every width (Dock under 1100 px, brand and sign-in give way on a phone, status gives way on TV).
+- [x] Logo relay limit 600 -> 1500 per minute (typing a few searches ran out of logos).
+- [x] Dependencies: 15 advisories -> 0 (React Router 7, hls.js 1.7, vite 6.4.6, undici 6.29.2).
+- [x] Tests: new `search` suite (74), every suite green, e2e 15/15, design 0 faults (36 pages).
+- [ ] Owner: deploy (`scripts/deploy.sh`). Sentinel House needs no change: it relays our search. Optional there: send `lang=fr`.
+
+### Review
+Checked with Sentinel House's own `rechercher_neowatch()` against prod and this branch: 10 queries of 10 fixed.

@@ -57,9 +57,9 @@ function Status() {
   if (!meta) return null;
   const old = !!meta.updatedAt && Date.now() - meta.updatedAt > LIST_OLD_MS;
   return (
-    <div className="flex items-center gap-2 whitespace-nowrap">
+    <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
       <span aria-hidden="true" className={clsx('h-2 w-2 shrink-0 rounded-full', old ? 'bg-[var(--amber)]' : 'bg-[var(--mint)]')} />
-      <p className="meta">
+      <p className="meta truncate">
         {t('top.status', { n: fmtNum(meta.online ?? meta.total), time: meta.updatedAt ? fmtTime(meta.updatedAt) : '' })}
         {old && ` · ${t('top.listOld')}`}
       </p>
@@ -97,7 +97,7 @@ function useNarrow() {
 export function TopBar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const setFilters = useCatalog((s) => s.setFilters);
+  const search = useCatalog((s) => s.search);
   const resetFilters = useCatalog((s) => s.resetFilters);
   const filterQ = useCatalog((s) => s.filters.q);
   const multiCount = usePlayer((s) => s.multi.length);
@@ -117,7 +117,7 @@ export function TopBar() {
   where.current = { pathname, navigate };
   const debounced = useRef(
     debounce((q: string) => {
-      setFilters({ q });
+      search(q);
       if (q.trim() && where.current.pathname !== '/') where.current.navigate('/');
     }, 350)
   ).current;
@@ -136,7 +136,7 @@ export function TopBar() {
     setLocal(q);
     debounced.cancel();
     commitHistory.cancel();
-    setFilters({ q });
+    search(q);
     if (q.length >= 2) addSearchTerm(q);
     setSearchFocus(false);
     if (pathname !== '/') navigate('/');
@@ -151,7 +151,7 @@ export function TopBar() {
     debounced.cancel();
     commitHistory.cancel();
     setLocal('');
-    setFilters({ q: '' });
+    search('');
     inputRef.current?.focus();
   };
   const showSuggestions = searchFocus && !local.trim() && searchHistory.length > 0;
@@ -196,14 +196,16 @@ export function TopBar() {
       <div className="mx-auto flex h-[var(--entete-h)] w-full max-w-[1760px] items-center gap-3 px-[var(--gouttiere)]">
         {/* Brand + status point */}
         <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1" title={t('shell.home')}>
-          <BrandMark className="text-ink" />
+          <BrandMark className="text-ink" short={narrow && (searchFocus || !!local)} />
         </button>
-        <div className="hidden xl:block">
+        {/* Gives way first: the search box keeps its room (TV scale, long languages). */}
+        <div className="hidden min-w-0 overflow-hidden xl:block">
           <Status />
         </div>
 
-        {/* The doors (tablet, computer, TV); phones use the Dock */}
-        <nav aria-label={t('shell.mainNav')} className="hidden items-center gap-1 md:flex">
+        {/* The doors (computer, TV). Under 1100 px they left the search box 2 px of text on a
+            tablet or an unfolded phone: those use the Dock (same width in Dock, App, Radios). */}
+        <nav aria-label={t('shell.mainNav')} className="hidden items-center gap-1 min-[1100px]:flex [:root[data-tv]_&]:flex">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
@@ -238,7 +240,7 @@ export function TopBar() {
         </nav>
 
         {/* Search */}
-        <div ref={searchRef} className="relative ml-auto min-w-0 flex-1 md:max-w-[420px]">
+        <div ref={searchRef} className="relative ml-auto min-w-0 flex-1 md:max-w-[420px] xl:min-w-[300px]">
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
           <input
             ref={inputRef}
@@ -248,7 +250,9 @@ export function TopBar() {
             onChange={(e) => {
               const v = e.target.value;
               setLocal(v);
-              debounced(v);
+              // One letter matches thousands of channels: it waits for the next one, or Enter.
+              if (v.trim().length === 1) debounced.cancel();
+              else debounced(v);
               if (v.trim().length >= 2) commitHistory(v);
             }}
             onKeyDown={(e) => {
@@ -305,8 +309,9 @@ export function TopBar() {
         </div>
 
         {/* Account */}
-        {!user && (
-          <button type="button" onClick={() => setLogin(true)} className="btn btn-secondary shrink-0 px-3 sm:px-[18px]">
+        {/* On a phone the words typed need the room; the round menu next to it signs in too. */}
+        {!user && !(narrow && (searchFocus || local)) && (
+          <button type="button" onClick={() => setLogin(true)} className="btn btn-secondary shrink-0 px-3 max-[400px]:hidden sm:px-[18px]">
             {t('top.login')}
           </button>
         )}

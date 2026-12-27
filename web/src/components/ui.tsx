@@ -262,11 +262,11 @@ export function ToastHost() {
 
 // ── Loading ────────────────────────────────────────────────────────────
 /** The NEOWATCH mark: SoClose rose identity point + wordmark (same everywhere). */
-export function BrandMark({ className, as: Tag = 'span' }: { className?: string; as?: 'span' | 'p' | 'h1' }) {
+export function BrandMark({ className, as: Tag = 'span', short = false }: { className?: string; as?: 'span' | 'p' | 'h1'; short?: boolean }) {
   return (
     <Tag translate="no" className={clsx('brand inline-flex items-center gap-2 text-libelle', className)}>
       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--identite)]" />
-      NEOWATCH
+      <span className={short ? 'sr-only' : undefined}>NEOWATCH</span>
     </Tag>
   );
 }

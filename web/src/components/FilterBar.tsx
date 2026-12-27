@@ -16,6 +16,7 @@ export function FilterBar() {
   const filters = useCatalog((s) => s.filters);
   const setFilters = useCatalog((s) => s.setFilters);
   const total = useCatalog((s) => s.total);
+  const closeMatch = useCatalog((s) => s.closeMatch);
   const channels = useCatalog((s) => s.channels);
   const checkHealth = useCatalog((s) => s.checkHealth);
   const meta = useCatalog((s) => s.meta);
@@ -27,7 +28,7 @@ export function FilterBar() {
   const title = filters.favoritesOnly
     ? t('home.myListTitle')
     : q
-    ? t('search.resultsFor', { q })
+    ? t(closeMatch ? 'search.closeTo' : 'search.resultsFor', { q })
     : filters.foot
     ? t('cat.foot')
     : filters.category

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { safeFetch } from './netguard.js';
 import { proxyLink } from './signing.js';
+import { buildDoc, countryWords, searchDocs } from './search.js';
 
 // Internet radio from the community radio-browser.info directory (open API, no
 // key). Same aggregation model as iptv-org for TV: we index publicly available
@@ -70,7 +71,7 @@ async function fetchStations() {
         codec: s.codec || null,
         bitrate: Number(s.bitrate) || null,
         clicks: Number(s.clickcount) || 0,
-        _search: norm(`${s.name} ${s.country || ''} ${s.tags || ''}`),
+        _search: buildDoc({ names: [s.name], context: [s.country, ...countryWords(s.countrycode), s.tags] }),
       };
     });
   // An empty answer while we hold a list is an upstream hiccup, not "no radios".
@@ -96,14 +97,14 @@ export const radioRouter = Router();
 radioRouter.get('/radios', async (req, res) => {
   try {
     let list = await loadStations();
-    const q = norm(typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '').trim();
+    const q = (typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '').trim();
     const country = String(req.query.country || '').toUpperCase();
     const tag = norm(req.query.tag).trim();
     if (country) list = list.filter((s) => s.countryCode === country);
     if (tag) list = list.filter((s) => s.tags.some((t) => norm(t).includes(tag)));
     if (q) {
-      const tokens = q.split(/\s+/).filter(Boolean);
-      list = list.filter((s) => tokens.every((tk) => s._search.includes(tk)));
+      // Best name first; equal scores keep the list order (most listened first).
+      list = searchDocs(list, q, (s) => s._search).hits.sort((a, b) => b.score - a.score).map((h) => h.item);
     }
     const limit = Math.min(Math.max(Number(req.query.limit) || 60, 1), PAGE_MAX);
     const page = Math.max(Number(req.query.page) || 1, 1);

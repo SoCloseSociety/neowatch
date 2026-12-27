@@ -5,6 +5,7 @@ import { RadioTower, Search, Play, Square, Volume2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { proxyExp } from '@/lib/fresh';
 import { useT } from '@/lib/i18n';
+import { textMatcher } from '@/lib/textMatch';
 import { AdBanner } from './AdBanner';
 import { countryLabel } from './ChannelCard';
 import { Button, EmptyState, Spinner } from './ui';
@@ -26,7 +27,6 @@ interface Station {
 
 type PlayState = 'idle' | 'loading' | 'playing' | 'stalled' | 'error';
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const isHlsUrl = (u: string) => /\.m3u8(\?|$)/i.test(u) || /\/hls\//i.test(u);
 /** A station that does not start within this time is tried another way, then reported. */
 const START_TIMEOUT_MS = 12_000;
@@ -69,13 +69,8 @@ export function Radios() {
   }, [reload]);
 
   const filtered = useMemo(() => {
-    const n = norm(q.trim());
-    if (!n) return stations;
-    const tokens = n.split(/\s+/).filter(Boolean);
-    return stations.filter((s) => {
-      const hay = norm(`${s.name} ${s.country || ''} ${s.tags.join(' ')}`);
-      return tokens.every((tk) => hay.includes(tk));
-    });
+    const matches = textMatcher(q);
+    return matches ? stations.filter((s) => matches(`${s.name} ${s.country || ''} ${s.tags.join(' ')}`)) : stations;
   }, [stations, q]);
 
   const clearStartTimer = () => {
@@ -307,7 +302,7 @@ export function Radios() {
         onError={() => { if (!hlsRef.current && currentRef.current) onFailRef.current(); }}
       />
       {current && (
-        <div className="glass fixed inset-x-0 bottom-[var(--dock-h)] z-40 border-x-0 border-b-0 px-[var(--gouttiere)] py-3 md:bottom-0 [:root[data-tv]_&]:bottom-0">
+        <div className="glass fixed inset-x-0 bottom-[var(--dock-h)] z-40 border-x-0 border-b-0 px-[var(--gouttiere)] py-3 min-[1100px]:bottom-0 [:root[data-tv]_&]:bottom-0">
           <div className="mx-auto flex w-full max-w-[1100px] items-center gap-3" role="status" aria-live="polite">
             {playState === 'loading' || playState === 'stalled' ? <Spinner className="shrink-0" /> : <Volume2 size={18} className="shrink-0 text-ink-2" aria-hidden="true" />}
             <div className="min-w-0 flex-1">

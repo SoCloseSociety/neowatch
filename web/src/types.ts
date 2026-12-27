@@ -63,6 +63,8 @@ export interface ChannelPage {
   limit: number;
   pages: number;
   items: Channel[];
+  /** Searches only: how the results were found ('close' = nothing by that name, similar names). */
+  match?: 'exact' | 'relaxed' | 'close' | 'none';
 }
 
 export type HealthStatus = 'unknown' | 'checking' | 'online' | 'offline';

@@ -41,6 +41,8 @@ const SUITES = {
     env: { TTL_S: '8', RENEW_S: '3' },
     server: { JWT_TTL: '8s', JWT_RENEW_AFTER: '3s' },
   },
+  // The search engine alone: a pure module, no server.
+  search: { file: 'search-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
   homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };

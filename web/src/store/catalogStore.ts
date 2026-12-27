@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { api, getToken, claims } from '@/lib/api';
 import { freshChannel, stableChannel, stableId } from '@/lib/fresh';
 import { filmChannel, filmIdOfUrl, loadFilmList } from '@/lib/films';
-import { t } from '@/lib/i18n';
+import { currentLang, t } from '@/lib/i18n';
 import type { CatalogMeta, Channel, ChannelPage, Filters, HealthStatus } from '@/types';
 
 const LS_FAV = 'neowatch.favorites';
@@ -66,6 +66,11 @@ let metaRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let metaRetryCount = 0;
 let loadRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let loadRetryCount = 0;
+// One list and one round of checks at a time. A stream check can last 20 s and a browser
+// opens 6 connections per host: the checks of every prefix typed ("ca", "can", "cana")
+// used to hold them all, and the results of the last word waited seconds behind them.
+let loadAbort: AbortController | null = null;
+let checkAbort: AbortController | null = null;
 function cancelLoadRetry() {
   if (loadRetryTimer) clearTimeout(loadRetryTimer);
   loadRetryTimer = null;
@@ -83,6 +88,10 @@ const DEFAULT_FILTERS: Filters = {
   sort: 'smart',
 };
 
+// What narrows the list besides the words typed.
+const SCOPE = { category: null, country: null, language: null, foot: false, favoritesOnly: false } as const;
+export const isScoped = (f: Filters): boolean => !!(f.category || f.country || f.language || f.foot || f.onlineOnly || f.hideGeoBlocked);
+
 interface CatalogState {
   meta: CatalogMeta | null;
   filters: Filters;
@@ -90,6 +99,8 @@ interface CatalogState {
   page: number;
   pages: number;
   total: number;
+  /** The results are look-alikes: no channel has the name typed. */
+  closeMatch: boolean;
   loading: boolean;
   loadingMore: boolean;
   /** Localized message when the channel grid failed to load (null = fine). Render it with a Retry action. */
@@ -106,6 +117,9 @@ interface CatalogState {
 
   loadMeta: () => Promise<void>;
   setFilters: (patch: Partial<Filters>) => void;
+  /** The search box. A NEW search covers every channel (a category left open must not hide
+   *  the answer); filters picked afterwards then narrow it while the words change. */
+  search: (q: string) => void;
   resetFilters: () => void;
   loadChannels: () => Promise<void>;
   loadMore: () => Promise<void>;
@@ -130,7 +144,10 @@ function buildQuery(f: Filters, page: number): string {
   if (f.category) p.set('category', f.category);
   if (f.country) p.set('country', f.country);
   if (f.language) p.set('language', f.language);
-  if (f.q.trim()) p.set('q', f.q.trim());
+  if (f.q.trim()) {
+    p.set('q', f.q.trim());
+    p.set('lang', currentLang()); // two channels of the same name: the viewer's language first
+  }
   if (f.foot) p.set('foot', '1');
   if (f.onlineOnly) p.set('hideOffline', '1'); // drop server-confirmed-dead catalog-wide
   if (f.sort && f.sort !== 'smart') p.set('sort', f.sort);
@@ -162,6 +179,7 @@ export const useCatalog = create<CatalogState>((set, get) => ({
   page: 0,
   pages: 0,
   total: 0,
+  closeMatch: false,
   loading: false,
   loadingMore: false,
   error: null,
@@ -203,6 +221,12 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     }
   },
 
+  search: (q) => {
+    const f = get().filters;
+    if (q === f.q) return;
+    get().setFilters(q.trim() && (!f.q.trim() || f.favoritesOnly) ? { ...SCOPE, q } : { q });
+  },
+
   resetFilters: () => {
     set({ filters: DEFAULT_FILTERS });
     get().loadChannels();
@@ -213,18 +237,21 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     const gen = get().gen + 1;
     set({ gen });
     cancelLoadRetry();
+    loadAbort?.abort();
+    checkAbort?.abort(); // they are for the list being replaced
     if (filters.favoritesOnly) {
       // Served entirely from local favorites.
-      set({ channels: get().favorites, page: 1, pages: 1, total: get().favorites.length, loading: false, error: null });
+      set({ channels: get().favorites, page: 1, pages: 1, total: get().favorites.length, closeMatch: false, loading: false, error: null });
       return;
     }
-    set({ loading: true, error: null });
+    set({ loading: true, closeMatch: false, error: null });
+    loadAbort = new AbortController();
     try {
-      const data = await api.get<ChannelPage>(`/catalog/channels?${buildQuery(filters, 1)}`);
+      const data = await api.get<ChannelPage>(`/catalog/channels?${buildQuery(filters, 1)}`, loadAbort.signal);
       if (get().gen !== gen) return; // a newer request superseded this one
       seedHealth(set, get, data.items);
       loadRetryCount = 0;
-      set({ channels: data.items, page: data.page, pages: data.pages, total: data.total, loading: false, error: null });
+      set({ channels: data.items, page: data.page, pages: data.pages, total: data.total, closeMatch: data.match === 'close', loading: false, error: null });
     } catch {
       if (get().gen !== gen) return;
       set({ loading: false, error: t('catalog.unavailable') });
@@ -300,6 +327,8 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     // Skip locked channels (no URL): nothing to probe.
     const toCheck = channels.filter((c) => c.url && (force || !health[c.url] || health[c.url] === 'unknown'));
     if (!toCheck.length) return;
+    checkAbort?.abort();
+    const { signal } = (checkAbort = new AbortController());
     const pending = { ...get().health };
     toCheck.forEach((c) => (pending[c.url] = 'checking'));
     set({ health: pending });
@@ -310,7 +339,8 @@ export const useCatalog = create<CatalogState>((set, get) => ({
       try {
         const { results } = await api.post<{ results: { id: string; online: boolean; ms: number }[] }>(
           '/catalog/check',
-          { items: batch.map((c) => ({ id: c.url, url: c.url, ua: c.userAgent, ref: c.referrer })), force }
+          { items: batch.map((c) => ({ id: c.url, url: c.url, ua: c.userAgent, ref: c.referrer })), force },
+          signal
         );
         const h = { ...get().health };
         const lat = { ...get().latency };
@@ -321,8 +351,10 @@ export const useCatalog = create<CatalogState>((set, get) => ({
         set({ health: h, latency: lat });
       } catch {
         const h = { ...get().health };
-        batch.forEach((c) => (h[c.url] = 'unknown'));
+        // Superseded: hand back everything not checked yet (a later list checks it again).
+        (signal.aborted ? toCheck.slice(i) : batch).forEach((c) => { if (h[c.url] === 'checking') h[c.url] = 'unknown'; });
         set({ health: h });
+        if (signal.aborted) return;
       }
     }
   },

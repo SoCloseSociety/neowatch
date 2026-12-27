@@ -38,6 +38,8 @@ export const home = {
   'grid.error': { en: 'Channels are unavailable right now.', fr: 'Les chaînes sont indisponibles pour le moment.', ru: 'Каналы сейчас недоступны.' },
   'grid.noMatchBody': { en: 'Try another word or fewer filters.', fr: 'Essayez un autre mot ou moins de filtres.', ru: 'Попробуйте другое слово или меньше фильтров.' },
   'grid.noFavBody': { en: 'Open a channel, then add it to your list.', fr: 'Ouvrez une chaîne, puis ajoutez-la à votre liste.', ru: 'Откройте канал и добавьте его в список.' },
+  'search.closeTo': { en: 'Close to “{q}”', fr: 'Proche de « {q} »', ru: 'Похоже на «{q}»' },
+  'search.everywhere': { en: 'Search all channels', fr: 'Chercher partout', ru: 'Искать везде' },
   'grid.clearFilters': { en: 'Clear filters', fr: 'Effacer les filtres', ru: 'Сбросить фильтры' },
   // Filter bar
   'filterbar.category': { en: 'Category', fr: 'Catégorie', ru: 'Категория' },

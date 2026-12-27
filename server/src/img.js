@@ -50,7 +50,7 @@ const UA = 'Mozilla/5.0 (compatible; NEOWATCH/1.0; +https://neowatch.soclose.co)
 // browsers cannot decode it); WebP is already required by the app's own artwork.
 const ACCEPT = 'image/webp,image/png,image/jpeg,image/gif,image/avif;q=0,image/*;q=0.8,*/*;q=0.5';
 
-const imgLimit = rateLimit({ windowMs: 60_000, max: 600, name: 'img' });
+const imgLimit = rateLimit({ windowMs: 60_000, max: 1500, name: 'img' });
 
 // ── sniffing ──────────────────────────────────────────────────────────────
 const ascii = (b, from, to) => b.toString('latin1', from, to);

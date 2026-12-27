@@ -33,6 +33,8 @@ current in `canonicalId`.
 | Item | Meaning |
 |---|---|
 | `canonicalId` on `/api/catalog/channel/:id` | The current id of the channel. Adopt it when it differs from the one you asked for. |
+| `match` on `/api/catalog/channels?q=` | How a search matched: `exact`, `relaxed` (words like "hd" ignored), `close` (nothing by that name: look-alikes), `none`. Absent without `q`. |
+| `?lang=en\|fr\|ru` on `/api/catalog/channels` | Between equal matches, channels in this language first ("arte": the French one with `fr`). |
 | `checkedAt` on channel items | Epoch ms of the health verdict behind `online` (`null` = never checked). Verdicts older than 12 h count as unknown (`online: null`). |
 | `?channelId=<tvg-id>` on `/api/catalog/channel/:id` | Last-resort fallback: when the id no longer resolves, find the channel by its tvg-id. |
 | `/chaine/<id>?play=1` | The channel page starts playing at once, muted (autoplay rules). |

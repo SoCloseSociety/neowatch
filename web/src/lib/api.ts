@@ -115,9 +115,9 @@ export class ApiError extends Error {
 }
 
 export const api = {
-  get: <T>(p: string) => request<T>(p),
-  post: <T>(p: string, body?: unknown) =>
-    request<T>(p, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  get: <T>(p: string, signal?: AbortSignal) => request<T>(p, { signal }),
+  post: <T>(p: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>(p, { method: 'POST', signal, body: body ? JSON.stringify(body) : undefined }),
   put: <T>(p: string, body?: unknown) =>
     request<T>(p, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(p: string, body?: unknown) =>

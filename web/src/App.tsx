@@ -125,6 +125,9 @@ function filtersOf(params: URLSearchParams): Pick<Filters, UrlFilter> {
   };
 }
 function useFilterUrlSync() {
+  // The last query string this hook wrote itself: when the router reports it (possibly
+  // late, on a slow TV) it is an echo, never an order to put older words back in the box.
+  const written = useRef<string | null>(null);
   const [params, setParams] = useSearchParams();
   const filters = useCatalog((s) => s.filters);
   const setFilters = useCatalog((s) => s.setFilters);
@@ -161,6 +164,7 @@ function useFilterUrlSync() {
       window.history.back();
       return;
     }
+    written.current = next;
     const push = !cur && !!next && !inLayer;
     setParams(new URLSearchParams(next), { replace: !push, state: push || grid ? { nwGrid: true } : undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,6 +177,9 @@ function useFilterUrlSync() {
   useEffect(() => {
     if (lastSearch.current === search) return;
     lastSearch.current = search;
+    const echo = written.current === search;
+    written.current = null;
+    if (echo) return;
     const state = useCatalog.getState();
     if (filterQuery(state.filters) === search) return;
     if (!search) state.resetFilters();
@@ -354,7 +361,7 @@ function AppShell() {
       <div className="flex h-screen flex-col bg-surface text-ink">
         <TopBar />
         <PromoStrip />
-        <div className="flex min-h-0 flex-1 flex-col pb-[var(--dock-h)] md:pb-0">
+        <div className="flex min-h-0 flex-1 flex-col pb-[var(--dock-h)] min-[1100px]:pb-0 [:root[data-tv]_&]:pb-0">
         <Routes>
           <Route path="/" element={gated ? <AuthWall /> : <Browse />} />
           <Route

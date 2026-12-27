@@ -8,15 +8,13 @@ import { safeFetch } from './netguard.js';
 import { getByChannelId } from './catalog.js';
 import { rateLimit } from './ratelimit.js';
 import { readJsonArray } from './util.js';
+import { fold } from './search.js';
 
 // EPG (electronic program guide) from XMLTV sources. Most IPTV providers ship
 // an XMLTV (epg.xml / xmltv.php, often gzipped) alongside their M3U; programmes
 // map to channels by tvg-id (== our channel.channelId). Enables per-channel
 // now/next and "search by programme" across channels.
 
-// Accent-insensitive normaliser (matches catalog search, so "telediario" finds
-// "Telediário"). Applied once per programme in reindex(), never per search request.
-const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 const EPG_FILE = join(config.dataDir, 'epg.json');
 const MAX_XMLTV_BYTES = 80 * 1024 * 1024;
@@ -202,7 +200,7 @@ function reindex(perSourceMaps) {
   const normed = new Map();
   const nOf = (t) => {
     let n = normed.get(t);
-    if (n === undefined) { n = norm(t); normed.set(t, n); }
+    if (n === undefined) { n = fold(t); normed.set(t, n); }
     return n;
   };
   for (const [ch, raw] of merged) {
@@ -387,7 +385,15 @@ export const epgChannelIds = () => new Set(byChannel.keys());
 // Public, so throttled; titles are normalized once at index time (p.n).
 const searchLimit = rateLimit({ windowMs: 60_000, max: 60, name: 'epg-search' });
 epgPublicRouter.get('/epg/search', searchLimit, (req, res) => {
-  const q = norm(typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '').trim();
+  const q = fold(typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '');
+  // Every word, in any order ("ligue champions" finds "Ligue des champions"); a short word
+  // ("f1", "20") must start a word of the title. Or the same letters, spaced differently.
+  const words = [...new Set(q.split(' '))].slice(0, 8);
+  const glued = q.replaceAll(' ', '');
+  const seen = new Map(); // reruns share a title: decided once
+  const isMatch = (n) => { let m = seen.get(n); if (m === undefined) seen.set(n, (m = matchesTitle(n))); return m; };
+  const matchesTitle = (n) => words.every((w) => (w.length >= 4 ? n.includes(w) : ` ${n}`.includes(` ${w}`)))
+    || (glued.length >= 5 && n.replaceAll(' ', '').includes(glued));
   if (q.length < 2 || !flat.length) return res.json({ results: [], enabled: epgEnabled() });
   const now = Date.now();
   const horizon = now + 7 * 24 * 3600 * 1000; // next 7 days
@@ -406,7 +412,7 @@ epgPublicRouter.get('/epg/search', searchLimit, (req, res) => {
     if (++scanned > MAX_SCAN) break;
     const end = p.stop || p.start + 3600000;
     if (end < now || p.start > horizon) continue;
-    if (!p.n.includes(q)) continue;
+    if (!isMatch(p.n)) continue;
     let c = perChannel.get(p.id);
     // Join to a catalog channel (once per channel) so the result is playable and labelled.
     if (!c) { c = { n: 0, ch: getByChannelId(p.id) }; perChannel.set(p.id, c); }

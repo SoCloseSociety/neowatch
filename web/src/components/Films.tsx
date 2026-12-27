@@ -6,10 +6,9 @@ import { usePlayer } from '@/store/playerStore';
 import { useCatalog } from '@/store/catalogStore';
 import { toast } from '@/store/uiStore';
 import { useT } from '@/lib/i18n';
+import { textMatcher } from '@/lib/textMatch';
 import { AdBanner } from './AdBanner';
 import { EmptyState, Spinner } from './ui';
-
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 // Public-domain movies (Internet Archive). Posters lazy-load; the playable file is
 // resolved on click (one server call), then played in the Player.
@@ -34,9 +33,8 @@ export function Films() {
   }, [reload]);
 
   const filtered = useMemo(() => {
-    const n = norm(q.trim());
-    if (!n) return films;
-    return films.filter((f) => norm(`${f.title} ${f.genres.join(' ')}`).includes(n));
+    const matches = textMatcher(q);
+    return matches ? films.filter((f) => matches(`${f.title} ${f.genres.join(' ')}`)) : films;
   }, [films, q]);
 
   const playFilm = async (f: Film) => {

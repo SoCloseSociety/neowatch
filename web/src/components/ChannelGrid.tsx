@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { clsx } from 'clsx';
 import { CloudOff, SearchX, Tv } from 'lucide-react';
-import { useCatalog, applyClientFilters } from '@/store/catalogStore';
+import { useCatalog, applyClientFilters, isScoped } from '@/store/catalogStore';
 import { useSettings } from '@/store/settingsStore';
 import { usePrefs } from '@/store/prefsStore';
 import { ChannelCard, type PlayFn } from './ChannelCard';
@@ -84,7 +84,10 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
 
   // Probe health for whatever is loaded (deduped + cached server-side).
   useEffect(() => {
-    if (channels.length) checkHealth(channels);
+    if (!channels.length) return;
+    // Not while the words are still being typed: the list is about to change.
+    const timer = setTimeout(() => checkHealth(channels), 600);
+    return () => clearTimeout(timer);
     // checkHealth is a stable Zustand action (never recreated); re-run only when
     // the channel list changes -- adding it to deps would not change behaviour.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,6 +135,17 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
     );
   }
 
+  // The loaded pages are all filtered out on this device (off air hidden, a check still
+  // running) but the list goes on: keep looking before saying "nothing found".
+  const checking = channels.some((c) => health[c.url] === 'checking');
+  if (!visible.length && !error && !filters.favoritesOnly && channels.length && (checking || page < pages)) {
+    return (
+      <div ref={checking ? undefined : sentinelRef} className="flex justify-center py-16">
+        <Spinner />
+      </div>
+    );
+  }
+
   // One empty state per page, one action: the page's only primary (no hero here).
   if (!visible.length) {
     if (error) {
@@ -162,7 +176,9 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
         title={t('grid.noMatch')}
         body={t('grid.noMatchBody')}
         action={
-          q
+          q && isScoped(filters)
+            ? { label: t('search.everywhere'), onClick: () => setFilters({ category: null, country: null, language: null, foot: false, onlineOnly: false, hideGeoBlocked: false }), variant: 'primary' }
+            : q
             ? { label: t('empty.clearSearch'), onClick: () => setFilters({ q: '' }), variant: 'primary' }
             : { label: t('grid.clearFilters'), onClick: () => resetFilters(), variant: 'primary' }
         }

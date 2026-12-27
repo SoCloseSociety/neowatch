@@ -6,8 +6,8 @@ import { usePlayer } from '@/store/playerStore';
 import { useT, fmtNum } from '@/lib/i18n';
 import { isTV } from '@/lib/device';
 
-// Phone dock (spec 2.1, Sentinel "dock"): the four doors + Multi-view, one
-// thumb away. Hidden from tablets up (the top bar shows the doors) and on TV.
+// Phone and tablet dock (spec 2.1, Sentinel "dock"): the four doors + Multi-view, one
+// thumb away. Hidden from 1100 px up (the top bar shows the doors) and on TV.
 
 const ITEMS = [
   { to: '/', key: 'nav.live', icon: Tv, end: true },
@@ -29,7 +29,7 @@ export function Dock() {
   return (
     <nav
       aria-label={t('shell.mainNav')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl min-[1100px]:hidden"
     >
       <div className="flex h-[68px] items-stretch gap-1 py-1.5">
         {ITEMS.map(({ to, key, icon: Icon, end }) => (

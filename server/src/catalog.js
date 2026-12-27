@@ -4,13 +4,10 @@ import { config } from './config.js';
 import { stableId, hash32, classifyKind, writeFileAtomic } from './util.js';
 import { proxyLink } from './signing.js';
 import { getHealth, isOnline } from './health.js';
+import { buildDoc, categoryWords, countryWords, languageWords, searchDocs } from './search.js';
 
 // iptv-org datasets we consume. https://iptv-org.github.io/api/
 const DATASETS = ['channels', 'streams', 'categories', 'countries', 'languages', 'logos', 'feeds'];
-
-// Accent/diacritic-insensitive, lowercased normalization for search
-// ("tele" matches "Télé", "espana" matches "España").
-const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // In-memory catalog (built once, refreshed on TTL).
 let state = {
@@ -321,15 +318,31 @@ function buildBaseItems(data) {
       website: ch?.website || null,
       nsfw: isNsfw,
       source: 'iptv-org',
-      // Precomputed accent-insensitive search blob (name + country + categories).
-      _search: norm(`${ch?.name || s.title || ''} ${country?.name || ''} ${cats.map((c) => catById.get(c)?.name || c).join(' ')}`),
+      altNames: ch?.alt_names || [],
+      network: ch?.network || null,
       // Other feeds of the same channel (for auto-fallback on failure). Exclude
       // youtube + dash (.mpd) -- the hls.js player can't play those as a fallback.
       alts: s.channel ? (feedsByCh.get(s.channel) || []).filter((f) => f.url !== s.url && classifyKind(f.url) !== 'youtube' && classifyKind(f.url) !== 'dash').slice(0, 4) : [],
     });
   });
 
-  return items;
+  return items.map(indexItem);
+}
+
+// The search document of an item (search.js), built once per item and never sent out.
+function indexItem(it) {
+  const { altNames = [], network = null, ...rest } = it;
+  const foot = it.categories.includes('sports') && FOOT_RE.test(it.name) ? ['foot football soccer futbol'] : [];
+  return {
+    ...rest,
+    _search: buildDoc({
+      names: [it.name, ...altNames],
+      context: [
+        it.countryName, ...countryWords(it.country), ...(it.languageNames || []), ...(it.languages || []).slice(0, 4).flatMap(languageWords),
+        ...(it.categoryNames || []), ...it.categories.flatMap(categoryWords), network, ...foot,
+      ],
+    }),
+  };
 }
 
 function categoryName(id) {
@@ -340,7 +353,7 @@ function categoryName(id) {
 
 // Merge base (iptv-org) + custom (user M3U) items, then (re)build facets + state.
 function compose() {
-  _selCache.clear(); // invalidate query cache on every rebuild
+  clearSelectCache(); // on every rebuild
   let items = customItems.length ? [...customItems, ...baseItems] : baseItems;
   // Dedup by URL across base+custom (custom listed first, so it wins on collision).
   if (customItems.length) {
@@ -548,7 +561,7 @@ export function catalogStatus() {
 
 // Called by the sources module whenever custom M3U items change.
 export function setCustomItems(items) {
-  customItems = Array.isArray(items) ? items : [];
+  customItems = Array.isArray(items) ? items.map(indexItem) : [];
   // If a base (iptv-org) rebuild is in flight, recompose after it finishes so a
   // concurrent build can't clobber the custom merge; otherwise compose now.
   // Always compose (even with empty baseItems) so custom channels appear even
@@ -679,14 +692,38 @@ export function auditChannels() {
 // Cleared on every catalog rebuild (compose()).
 const _selCache = new Map();
 const SEL_TTL_MS = 60_000;
-export function clearSelectCache() { _selCache.clear(); }
+const LISTS_MAX = 40;
+const _listCache = new Map(); // filters -> { ts, list, match }
+export function clearSelectCache() { _selCache.clear(); _listCache.clear(); }
+const byName = new Intl.Collator().compare; // localeCompare builds one per call: slow on a full list
 
 // Filter + sort + paginate WITHOUT projecting (raw items). Cacheable per build.
-export function selectChannels({ category, country, language, q, foot, page = 1, limit = 60, hideOffline = false, sort = 'smart', langBoost = '' } = {}) {
-  const key = [category || '', country || '', language || '', q || '', foot ? 1 : 0, page, limit, hideOffline ? 1 : 0, sort, langBoost].join('|');
+export function selectChannels(opts = {}) {
+  const { category, country, language, q, foot, page = 1, limit = 60, hideOffline = false, sort = 'smart', langBoost = '' } = opts;
+  const listKey = [category || '', country || '', language || '', q || '', foot ? 1 : 0, hideOffline ? 1 : 0, sort, langBoost].join('|');
+  const key = `${listKey}|${page}|${limit}`;
   const hit = _selCache.get(key);
   if (hit && Date.now() - hit.ts < SEL_TTL_MS) return hit.result;
 
+  // The ordered list is the costly part: the pages of one search share it.
+  let ordered = _listCache.get(listKey);
+  if (!ordered || Date.now() - ordered.ts >= SEL_TTL_MS) {
+    ordered = { ts: Date.now(), ...orderChannels({ category, country, language, q, foot, hideOffline, sort, langBoost }) };
+    if (_listCache.size >= LISTS_MAX) _listCache.delete(_listCache.keys().next().value);
+    _listCache.set(listKey, ordered);
+  }
+  const { list, match } = ordered;
+  const total = list.length;
+  const start = (page - 1) * limit;
+  const items = list.slice(start, start + limit);
+  const result = { total, page, limit, pages: Math.ceil(total / limit), items, ...(match ? { match } : {}) };
+  if (_selCache.size > 300) _selCache.clear();
+  // As old as the list it comes from, so a verdict is never more than SEL_TTL_MS late.
+  _selCache.set(key, { ts: ordered.ts, result });
+  return result;
+}
+
+function orderChannels({ category, country, language, q, foot, hideOffline, sort, langBoost }) {
   let list = state.items;
 
   if (category) list = list.filter((it) => it.categories.includes(category));
@@ -696,26 +733,24 @@ export function selectChannels({ category, country, language, q, foot, page = 1,
   // Drop channels the health sweep has confirmed dead (keeps online + unknown).
   // A dead primary with a confirmed-live alternate stays: it plays via promotion.
   if (hideOffline) list = list.filter((it) => getHealth(it.url)?.online !== false || (it.alts || []).some((a) => isOnline(a.url)));
-  // Multi-word search: every token must appear somewhere in the haystack (AND),
-  // so "bbc news" matches a channel with both words, in any order.
-  const needle = q ? norm(q) : '';
-  // At most 8 distinct tokens: each one is matched against every item (twice when ranking).
-  const qTokens = needle ? [...new Set(needle.split(/\s+/).filter(Boolean))].slice(0, 8) : [];
-  if (qTokens.length) {
-    list = list.filter((it) => {
-      const hay = it._search || norm(`${it.name} ${it.countryName || ''} ${it.categoryNames.join(' ')}`);
-      return qTokens.every((tk) => hay.includes(tk));
-    });
+  // `scores` holds the relevance of each match; `match` tells the client how it was found.
+  let scores = null;
+  let match;
+  if (q && q.trim()) {
+    const found = searchDocs(list, q, (it) => it._search);
+    scores = new Map(found.hits.map((h) => [h.item, h.score]));
+    list = found.hits.map((h) => h.item);
+    match = found.match;
   }
 
   // Ordering. 'smart' (default): when searching, RELEVANCE-first (best name match),
   // else online-first + Europe-boosted + quality signals. 'name': alphabetical.
   // 'latency': online channels by ascending probe latency.
   if (sort === 'name') {
-    list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    list = [...list].sort((a, b) => byName(a.name, b.name));
   } else if (sort === 'latency') {
     const lat = (x) => { const h = getHealth(x.url); return h?.online ? (h.ms ?? 9000) : 1e9; };
-    list = [...list].sort((a, b) => lat(a) - lat(b) || a.name.localeCompare(b.name));
+    list = [...list].sort((a, b) => lat(a) - lat(b) || byName(a.name, b.name));
   } else {
     const base = (x) =>
       (effectiveOnline(x) ? 8 : 0) +
@@ -724,34 +759,18 @@ export function selectChannels({ category, country, language, q, foot, page = 1,
       (EU_COUNTRIES.has(x.country) ? 3 : 0) +
       (x.logo ? 2 : 0) +
       (x.channelId ? 1 : 0);
-    if (needle) {
-      // Relevance score on the NAME (exact > prefix > substring > all-tokens),
-      // dominating `base` (<=24) so the best-named match wins; online/quality
-      // break ties within a tier. Computed once per item (not per comparison).
-      const rel = (x) => {
-        const n = norm(x.name);
-        if (n === needle) return 1000;
-        if (n.startsWith(needle)) return 600;
-        if (n.includes(needle)) return 400;
-        if (qTokens.every((tk) => n.includes(tk))) return 240;
-        return 0; // matched only via country/category
-      };
+    if (scores) {
+      // Relevance dominates `base` (<= 24): online / close to home breaks ties within a tier.
       list = list
-        .map((x) => ({ x, k: rel(x) + base(x) }))
-        .sort((a, b) => b.k - a.k || a.x.name.localeCompare(b.x.name))
+        .map((x) => ({ x, k: scores.get(x) + base(x) }))
+        .sort((a, b) => b.k - a.k || byName(a.x.name, b.x.name))
         .map((o) => o.x);
     } else {
-      list = [...list].sort((a, b) => base(b) - base(a) || a.name.localeCompare(b.name));
+      list = [...list].sort((a, b) => base(b) - base(a) || byName(a.name, b.name));
     }
   }
 
-  const total = list.length;
-  const start = (page - 1) * limit;
-  const items = list.slice(start, start + limit);
-  const result = { total, page, limit, pages: Math.ceil(total / limit), items };
-  if (_selCache.size > 300) _selCache.clear();
-  _selCache.set(key, { ts: Date.now(), result });
-  return result;
+  return { list, match };
 }
 
 // Project (lock + sign URLs) for a specific user. Cheap; run per-request so

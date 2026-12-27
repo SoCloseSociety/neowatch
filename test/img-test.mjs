@@ -395,11 +395,11 @@ const ourHeaders = (r) => {
 
     section('per-IP rate limit (last: it throttles this client for a minute)');
     let first429 = null;
-    for (let i = 0; i < 14 && !first429; i++) {
+    for (let i = 0; i < 34 && !first429; i++) {
       const batch = await Promise.all(Array.from({ length: 50 }, () => req('/api/img?u=x')));
       first429 = batch.find((r) => r.status === 429) || null;
     }
-    check('past 600 requests/min -> 429 with Retry-After', !!first429 && Number(first429.headers.get('retry-after')) > 0, first429 ? '' : 'never throttled');
+    check('past 1500 requests/min -> 429 with Retry-After', !!first429 && Number(first429.headers.get('retry-after')) > 0, first429 ? '' : 'never throttled');
   } finally {
     if (srcId && admin) await req(`/api/admin/sources/${srcId}`, { method: 'DELETE', token: admin });
     upstream.close();
