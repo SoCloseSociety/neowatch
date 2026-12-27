@@ -50,4 +50,7 @@ export const shell = {
   'ads.consentBody': { en: 'Free access is paid for by ads. They use cookies.', fr: 'Les pubs financent l’accès gratuit. Elles utilisent des cookies.', ru: 'Бесплатный доступ оплачивает реклама. Она использует cookie.' },
   'ads.accept': { en: 'Allow ads', fr: 'Accepter les pubs', ru: 'Разрешить рекламу' },
   'ads.decline': { en: 'No thanks', fr: 'Non merci', ru: 'Нет, спасибо' },
+  // Network
+  'net.offline': { en: 'You are offline. Saved channels stay available.', fr: 'Vous êtes hors ligne. Les chaînes enregistrées restent là.', ru: 'Нет сети. Сохранённые каналы доступны.' },
+  'net.backOnline': { en: 'Back online.', fr: 'Connexion rétablie.', ru: 'Связь восстановлена.' },
 } satisfies Dict;

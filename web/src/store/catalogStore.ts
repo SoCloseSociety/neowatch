@@ -62,6 +62,11 @@ function pushFavorites(list: Channel[]) {
 // Auto-retry a failed grid load (WEB-24): 5 s, 10 s, 20 s, 40 s, then every 60 s.
 // The catalog meta (filters, status) and Home's rows use the same steps (WEB-6).
 export const RETRY_DELAYS_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
+
+/** No filter and no search: '/' shows the Home (hero + rows), not the grid. */
+export function isHomeView(f: Filters): boolean {
+  return !f.category && !f.country && !f.language && !f.q.trim() && !f.foot && !f.favoritesOnly && !f.onlineOnly && !f.hideGeoBlocked;
+}
 let metaRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let metaRetryCount = 0;
 let loadRetryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -247,7 +252,7 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     set({ loading: true, closeMatch: false, error: null });
     loadAbort = new AbortController();
     try {
-      const data = await api.get<ChannelPage>(`/catalog/channels?${buildQuery(filters, 1)}`, loadAbort.signal);
+      const data = await api.get<ChannelPage>(`/catalog/channels?${buildQuery(filters, 1)}`, { signal: loadAbort.signal });
       if (get().gen !== gen) return; // a newer request superseded this one
       seedHealth(set, get, data.items);
       loadRetryCount = 0;

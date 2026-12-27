@@ -306,7 +306,7 @@ function onBackKey(e: KeyboardEvent) {
 }
 
 // ── uiStore modals + player + mosaic become layers ───────────────────────
-type ModalFlag = 'settingsOpen' | 'loginOpen' | 'pricingOpen' | 'prefsOpen' | 'accountOpen' | 'installOpen' | 'avatarOpen';
+type ModalFlag = 'settingsOpen' | 'loginOpen' | 'pricingOpen' | 'prefsOpen' | 'accountOpen' | 'installOpen' | 'avatarOpen' | 'detailsOpen';
 const MODALS: { flag: ModalFlag; close: () => void; escapeOwned: boolean }[] = [
   { flag: 'settingsOpen', close: () => useUI.getState().setSettings(false), escapeOwned: true },
   { flag: 'loginOpen', close: () => useUI.getState().setLogin(false), escapeOwned: true },
@@ -315,6 +315,7 @@ const MODALS: { flag: ModalFlag; close: () => void; escapeOwned: boolean }[] = [
   { flag: 'accountOpen', close: () => useUI.getState().setAccount(false), escapeOwned: true },
   { flag: 'installOpen', close: () => useUI.getState().setInstall(false), escapeOwned: true },
   { flag: 'avatarOpen', close: () => useUI.getState().setAvatar(false), escapeOwned: false },
+  { flag: 'detailsOpen', close: () => useUI.getState().setDetails(false), escapeOwned: true },
 ];
 
 /** The newest open dialog that is not already another layer's container. */
@@ -355,7 +356,12 @@ function watchLayers() {
           escapeOwned: m.escapeOwned,
           el: () => {
             if (el && el.isConnected) return el;
-            el = m.flag === 'avatarOpen' ? document.querySelector<HTMLElement>('[data-layer="avatar"]') : newestDialog();
+            el =
+              m.flag === 'avatarOpen'
+                ? document.querySelector<HTMLElement>('[data-layer="avatar"]')
+                : m.flag === 'detailsOpen'
+                ? document.querySelector<HTMLElement>('[data-layer="details"]')
+                : newestDialog();
             return el;
           },
         };

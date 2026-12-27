@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Channel } from '@/types';
 
 export interface Toast {
   id: number;
@@ -28,6 +29,11 @@ interface UIState {
   installOpen: boolean;
   /** Avatar menu in the top bar (Lot B AvatarMenu.tsx). */
   avatarOpen: boolean;
+  /** Details sheet (DetailsSheet.tsx): open flag + the channel it shows. */
+  detailsOpen: boolean;
+  details: Channel | null;
+  openDetails: (ch: Channel) => void;
+  setDetails: (v: boolean) => void;
   /** `data-key` (stream url) of the card that launched the player, for focus restore on Back. */
   lastFocusKey: string | null;
   toasts: Toast[];
@@ -57,6 +63,11 @@ export const useUI = create<UIState>((set, get) => ({
   accountOpen: false,
   installOpen: false,
   avatarOpen: false,
+  detailsOpen: false,
+  details: null,
+  // Another sheet on top of the open one replaces it (one layer, one history entry).
+  openDetails: (ch) => set({ detailsOpen: true, details: ch, avatarOpen: false }),
+  setDetails: (v) => set(v ? { detailsOpen: true } : { detailsOpen: false, details: null }),
   lastFocusKey: null,
   toasts: [],
   homeVersion: 0,

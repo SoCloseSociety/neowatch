@@ -207,6 +207,85 @@ Code only, nothing deployed. Server untouched (its `private, no-cache` + ETag st
 payload is per tier and carries 2 h signed links, so a shared or long browser TTL was not the
 right tool; the copy lives where the app controls it and `freshChannel()` re-signs before play).
 
+## Streaming UI 19/12/2026 -- design, responsiveness, connectivity (branch `design/streaming-ui`)
+
+Owner (FR, translated): "improve the design and responsiveness of the NeoWatch app, take inspiration
+from Netflix, keep upgrading structure, design and connectivity". Read: the PATTERNS of a streaming
+app, in NEOWATCH's own identity (BrandMark rose point + wordmark, IBM Plex, Lunaire/Doux palette).
+Nothing of Netflix's name, logo, red, type or exact layouts. Base: `9054de1` (home copy on cold open).
+
+Spec (rules kept: one `.btn-primary` per screen, one card = one button with no inner control,
+bone focus ring, 12 px floor, sentences <= 12 words, EN/FR/RU for every string, transform/opacity
+animations only, content never overflows its card, first row inside the first screen):
+
+### Lot D1 -- shell
+- [x] Top bar: on Home it lies over the hero, transparent (a dark top scrim) at the top of the page,
+      solid + hairline once the page scrolls (scroll of `<main>`, read with one capture listener).
+      Over the art the bar wears the Lunaire inks in both styles (`.sur-image` token block), so Doux
+      stays readable on the dark hero. Every other page keeps the solid bar in the flow.
+- [x] Home: the Premium/install strip moves below the first rows (a banner row) instead of pushing
+      the hero down; other pages keep it under the bar.
+- [x] Footer: the BrandMark (rose point) instead of a red dot (red = live/alert only).
+- [x] Offline: one strip under the bar on every page while the device is offline ("saved channels
+      stay available"), a toast when the network comes back.
+
+### Lot D2 -- hero + details sheet
+- [x] Hero runs under the bar (its height grows by the bar, so the first row does not move down),
+      the channel's own logo plate above the title on the art, EPG progress when the programme is
+      known, actions: Watch now (primary), More info (secondary), Surprise me (quiet).
+- [x] Details sheet (`DetailsSheet.tsx`, a uiStore layer: history entry, Back closes, focus trapped
+      and restored): art or logo, LIVE pill, category overline, name, meta, now/next + progress,
+      Watch (the dialog's one primary), My list, Multi-view, Channel page, "More like this" (same
+      category, 8 cards). Long programme text behind "More" (line clamp + toggle).
+- [x] Opening it from a card without an inner control: right click / long press (contextmenu), the
+      `i` key, the remote Info key (457 / "Info"), and on a fine pointer an info glyph on the card
+      (a span, mouse only, aria-hidden: keyboard and remote keep `i` / Info).
+
+### Lot D3 -- rows + cards
+- [x] Edge paddles on rows (fine pointer only, shown on row hover, hidden at each end, aria-hidden
+      + tabindex -1: arrows stay the keyboard path), replacing the header chevrons.
+- [x] Card quick info on hover/focus, inside the 16:9 plate (no clipping by the track): play glyph,
+      programme now + progress, or country/language/quality. A thin progress line under the plate
+      when the programme on air is known.
+- [x] Skeletons: a shimmer (transform only, off under reduced motion), same box sizes as the cards.
+
+### Lot D4 -- connectivity (client only, additive)
+- [x] `api.get`: a 20 s timeout (AbortController) so a stalled network ends in the retry path
+      instead of an endless skeleton; error status 0 = network.
+- [x] Home: rows shown from the stored copy or an older payload while a refresh fails -> a quiet
+      notice "Showing the last saved list." + Try again; back online -> refetch at once.
+- [x] Prefetch on idle (not on Save-Data / 2g): the player chunk (hls.js) once Home has rows, so the
+      first Watch does not wait for 160 kB gzip; logos stay `loading="lazy"` with fixed boxes.
+- Untouched: `HlsVideo.tsx` (the fallback chain), the server, the frozen contract. No muted live
+  preview in the hero: it would pull hls.js + a live stream into every Home open (bandwidth on the
+  shared host, TV SoCs) -- the poster (category art + logo plate) stays.
+
+### Gates
+- [x] typecheck, build, `npm test`, `--keys`, verify-design home/grid/detail x desktop/phone/tv/tv1080
+      with `--measure` (+ FR/RU on home), screenshots read.
+
+### Review (19/12, branch `design/streaming-ui`, not deployed)
+- Gates: typecheck + build green (main bundle 377.4 -> 387.2 kB, gzip 119.6 -> 122.3 kB;
+  DetailsSheet lazy 7.3 kB / 3.1 kB gzip); `npm test` ALL SUITES PASSED (520 passed, 1 skipped:
+  contract 39, integration 66, proxy 70, img 57, account 83, catalog 45, hardening 39, session 88,
+  homecache 33); `--keys` 575 keys, 0 incomplete, 0 unknown; e2e smoke 15/15 on a throwaway server.
+- verify-design `--measure`, 0 faults: 44 runs (11 pages x desktop/phone/tv/tv1080, EN), 24 runs
+  (home + grid x 3 formats x FR/RU x Lunaire/Doux), 24 final runs after the last bar change, 9 runs
+  (multi/films/radios). The only noise was 429s from the logo relay's per-IP limit (600/min) when
+  the verifier loads 20+ pages a minute; a re-run on a fresh server is clean.
+- First row top (CSS px): desktop 566 -> 511, phone 624 -> 570, TV 423 -> 377, TV 1080 820 -> 746.
+- Gestures identical to the base build: land -> play 1, search -> play 4, TV Back restores focus,
+  TV sign-in QR first. Details sheet -> Watch -> player -> Escape: focus back on the launching card
+  (desktop + TV); browser Back closes the sheet and stays on Home; the info glyph never plays.
+- Doux fix found by the verifier: on the art the ring keeps its light trait and the halo is the
+  page ink (`:root[data-theme="doux"] .sur-image`), and the bar's own background is the scrim.
+- Left out on purpose: a muted live preview in the hero (hls.js + a live stream on every Home
+  open: host bandwidth, TV SoCs, and it would touch HlsVideo.tsx); auto-rotating hero (spec 2.2:
+  the channel you read is the channel Watch plays); `content-visibility` on rows (spatialNav reads
+  card rects); the transparent bar on TV (the hero collapse is measured against a bar above the page).
+- Owner: review, then deploy (`scripts/deploy.sh`) after merging; the branch carries `9054de1` +
+  `110d1da` (Fold audit, not yet on origin/main).
+
 ## Search audit 27/12/2026 (branch `feat/search-engine-v3`)
 
 - [x] Search engine `server/src/search.js` (spacing, accents, Cyrillic, other names, country / language / category in 3 languages, filler words, typos, ranking); radios and guide on the same rules.
@@ -215,7 +294,8 @@ right tool; the copy lives where the app controls it and `freshChannel()` re-sig
 - [x] Logo relay limit 600 -> 1500 per minute (typing a few searches ran out of logos).
 - [x] Dependencies: 15 advisories -> 0 (React Router 7, hls.js 1.7, vite 6.4.6, undici 6.29.2).
 - [x] Tests: new `search` suite (74), every suite green, e2e 15/15, design 0 faults (36 pages).
-- [ ] Owner: deploy (`scripts/deploy.sh`). Sentinel House needs no change: it relays our search. Optional there: send `lang=fr`.
+- [x] Merged with the streaming UI of `main` (`d7dcaa1`, live since 19/12): every suite, e2e and typing test run again on the merge.
+- [ ] Deploy (`scripts/deploy.sh`, go given 27/12): from the Mac, senti4 has no key on helper-vps. Sentinel House needs no change: it relays our search. Optional there: send `lang=fr`.
 
 ### Review
 Checked with Sentinel House's own `rechercher_neowatch()` against prod and this branch: 10 queries of 10 fixed.

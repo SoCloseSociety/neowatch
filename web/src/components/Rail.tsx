@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { clsx } from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Channel, HealthStatus } from '@/types';
 import type { NowNext } from '@/lib/epg';
@@ -59,15 +60,34 @@ export function Rail({ title, meta, channels = [], onPlay, onSeeAll, total, wide
     }
   };
 
+  // One page of cards per paddle press (the card under the paddle comes first).
   const scrollBy = (dir: number) => {
     const sc = track.current;
-    if (sc) sc.scrollBy({ left: dir * Math.min(900, sc.clientWidth * 0.8), behavior: 'smooth' });
+    if (sc) sc.scrollBy({ left: dir * Math.max(240, sc.clientWidth - 120), behavior: 'smooth' });
   };
+
+  // Which ends are reached: a paddle shows only where there is more to see.
+  const [ends, setEnds] = useState({ start: true, end: true });
+  const readEnds = useCallback(() => {
+    const sc = track.current;
+    if (!sc) return;
+    const start = sc.scrollLeft <= 4;
+    const end = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4;
+    setEnds((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }, []);
+  useEffect(() => {
+    const sc = track.current;
+    if (!sc) return;
+    readEnds();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(readEnds) : null;
+    ro?.observe(sc);
+    return () => ro?.disconnect();
+  }, [readEnds, channels.length, !!children]);
 
   if (!children && !shown.length) return null;
 
   return (
-    <section className="row mt-[var(--ecart-rangees)]">
+    <section className="row group/row mt-[var(--ecart-rangees)]">
       <div className="flex items-center gap-3 px-[var(--gouttiere)]">
         <h2 className="row-title m-0 min-w-0 truncate">{title}</h2>
         {meta && meta.length > 0 && <Meta parts={meta} className="hidden shrink-0 sm:block" />}
@@ -77,18 +97,32 @@ export function Rail({ title, meta, channels = [], onPlay, onSeeAll, total, wide
               {t('home.seeAll')}
             </button>
           )}
-          {/* Chevrons: desktop pointer only, never on TV or touch */}
-          <span className="hidden gap-1 [@media(hover:hover)_and_(pointer:fine)]:flex [:root[data-tv]_&]:!hidden">
-            <button type="button" onClick={() => scrollBy(-1)} aria-label={t('common.prev')} title={t('common.prev')} className="btn btn-quiet btn-icon min-h-[36px] w-9">
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <button type="button" onClick={() => scrollBy(1)} aria-label={t('common.next')} title={t('common.next')} className="btn btn-quiet btn-icon min-h-[36px] w-9">
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </span>
         </div>
       </div>
-      <div ref={track} onKeyDown={onKey} className="row-track scroll-pl-[var(--gouttiere)]">
+      <div className="relative">
+      {/* Edge paddles: a fine pointer only, shown on row hover, never on TV or touch.
+          Mouse affordances (aria-hidden, out of the Tab and D-pad order): the keyboard
+          and the remote walk the row with the arrows. */}
+      {(['prev', 'next'] as const).map((side) => (
+        <button
+          key={side}
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          title={t(side === 'prev' ? 'common.prev' : 'common.next')}
+          onClick={() => scrollBy(side === 'prev' ? -1 : 1)}
+          className={clsx(
+            'paddle absolute bottom-[calc(var(--anneau-l)+10px)] top-[calc(var(--anneau-l)+6px)] z-[2] hidden w-[max(var(--gouttiere),44px)] items-center justify-center text-ink opacity-0 transition-opacity duration-d1 group-hover/row:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex [:root[data-tv]_&]:!hidden',
+            side === 'prev' ? 'paddle-prev left-0' : 'paddle-next right-0',
+            (side === 'prev' ? ends.start : ends.end) && '!hidden'
+          )}
+        >
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-line-strong bg-[var(--surface-pill)] shadow-menu">
+            {side === 'prev' ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
+          </span>
+        </button>
+      ))}
+      <div ref={track} onKeyDown={onKey} onScroll={readEnds} className="row-track scroll-pl-[var(--gouttiere)]">
         {children ??
           shown.map((ch) => {
             const nn = ch.channelId ? epg?.[ch.channelId] : undefined;
@@ -118,6 +152,7 @@ export function Rail({ title, meta, channels = [], onPlay, onSeeAll, total, wide
         )}
         {/* Right edge spacer: the last card can scroll fully in view */}
         <span aria-hidden="true" className="w-[var(--gouttiere)] shrink-0" />
+      </div>
       </div>
     </section>
   );
