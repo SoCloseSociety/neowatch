@@ -44,6 +44,7 @@ const SUITES = {
   // The search engine alone: a pure module, no server.
   search: { file: 'search-test.mjs', local: true },
   notable: { file: 'notable-test.mjs', local: true },
+  onair: { file: 'onair-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
   homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };
@@ -136,7 +137,7 @@ async function startServer(name, extra = {}) {
     ALLOW_PRIVATE_SOURCES: 'true', // the suites serve crafted upstreams on 127.0.0.1
     REQUIRE_AUTH: 'false', ALLOW_REGISTER: 'true', BILLING_PROVIDER: 'mock', ALLOW_MOCK_BILLING: '',
     STRIPE_SECRET: '', STRIPE_PRICE_ID: '', STRIPE_WEBHOOK_SECRET: '', ADSENSE_CLIENT: '',
-    TRUST_PROXY: '', ALLOWED_ORIGINS: '', HEALTH_SWEEP: 'false', EPG_DEFAULT_URL: '',
+    TRUST_PROXY: '', ALLOWED_ORIGINS: '', HEALTH_SWEEP: 'false', EPG_DEFAULT_URL: '', NEWS_RSS: 'off',
     CUSTOM_PREMIUM: 'true', HIDE_NSFW: 'true', CATALOG_TTL_HOURS: '12', IPTV_API_BASE,
     ...extra,
   };

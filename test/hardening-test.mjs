@@ -258,6 +258,51 @@ const upstream = createServer((q, s) => {
       check('epg/search: one channel fills at most 5 results', res.filter((r) => r.channelId === cidA.toLowerCase().split('@')[0]).length <= 5, `${res.filter((r) => r.title.startsWith('Zzhardenq rerun')).length} reruns`);
     }
 
+    // ── On air now: themes, sports, reruns, free channels only ──
+    section('GET /api/epg/onair and /api/epg/trends');
+    {
+      const now = Date.now();
+      const H = 3600000;
+      const show = (id, from, to, title, cat) => prog(id, now + from * H, now + to * H, title).replace('</programme>', `${cat ? `<category>${cat}</category>` : ''}</programme>`);
+      const xml = `<?xml version="1.0"?><tv>${[
+        show('SuperTennis.it@SD', -0.5, 1, `Live: Zzonair ${RUN}`, 'Sport/Tennis'),
+        show('SuperTennis.it@SD', 1, 2, `Zzonair next ${RUN}`, 'Sport/Tennis'),
+        show('ACISportTV.it', -2.9, -2, `Zzonair rally ${RUN}`, 'Sport/Motori'),
+        show('ACISportTV.it', -0.5, 1, `Zzonair rally ${RUN}`, 'Sport/Motori'),
+        show('SkySportUno.it', -0.5, 1, `Zzonair paytv ${RUN}`, 'Sport/Calcio'),
+        show('DAZN1.uk', -0.5, 1, `Zzonair paytv ${RUN}`, 'Sport/Calcio'),
+        show('France24.fr', -0.5, 1, `Zzonair news ${RUN}`, ''),
+      ].join('')}</tv>`;
+      const name = `onair-${RUN}`;
+      const add = await req('/api/admin/epg', { method: 'POST', token, body: { name, text: xml } });
+      const src = (add.data?.sources || []).find((x) => x.name === name);
+      if (src) cleanup.push(() => req(`/api/admin/epg/${src.id}`, { method: 'DELETE', token }));
+      const sport = (await req('/api/epg/onair?theme=sports&lang=fr&limit=60')).data;
+      const of = (d, w = 'now') => (d?.[w] || []).filter((e) => e.title.includes('onair'));
+      if (!of(sport).length && !(await req('/api/catalog/channels?q=supertennis')).data?.total) skipped('on air sections', 'SuperTennis is not in this catalogue');
+      else {
+        const tennis = of(sport).find((e) => e.discipline === 'tennis');
+        check('a sport programme on air: sport, French label, live said by the guide', tennis?.state === 'live' && tennis?.disciplineLabel === 'Tennis' && tennis?.theme === 'sports', JSON.stringify(tennis)?.slice(0, 200));
+        check('its channel is a full catalogue channel (id, name, playable)', !!tennis?.channel?.id && !!tennis?.channel?.name && !!tennis?.channel?.url);
+        check('the same title shown earlier on the channel is a rerun', of(sport).find((e) => e.discipline === 'motor')?.state === 'replay');
+        check('pay TV is never put forward', !of(sport).some((e) => e.title.includes('paytv')));
+        check('what starts within three hours is in `soon`, by time', of(sport, 'soon').some((e) => e.title.startsWith('Zzonair next')) && sport.soon.every((e, i, l) => !i || l[i - 1].start <= e.start));
+        check('the sports on offer are counted', sport.disciplines.some((d) => d.id === 'tennis' && d.count >= 1 && d.label === 'Tennis'));
+        const only = (await req('/api/epg/onair?discipline=tennis&lang=ru')).data;
+        check('?discipline= keeps one sport only, label in the language', only.now.length > 0 && [...only.now, ...only.soon].every((e) => e.discipline === 'tennis' && e.disciplineLabel === 'Теннис'));
+        const news = (await req('/api/epg/onair?theme=news&limit=60')).data;
+        check('without a category the channel gives the theme', of(news).some((e) => e.title.startsWith('Zzonair news') && e.state === 'air'));
+        const mix = (await req('/api/epg/onair?limit=60')).data;
+        check('without a theme: a mix, reruns left out', new Set(mix.now.map((e) => e.theme)).size >= 2 && !mix.now.some((e) => e.state === 'replay'));
+      }
+      check('unknown theme or sport -> 400', (await req('/api/epg/onair?theme=zz')).status === 400 && (await req('/api/epg/onair?discipline=zz')).status === 400);
+      const day = (await req('/api/epg/day?id=SuperTennis.it')).data?.programmes || [];
+      const nn = (await req('/api/epg/now?ids=SuperTennis.it')).data?.channels?.['SuperTennis.it']?.now;
+      check('the frozen programme shape did not grow', day.length > 0 && [...day, nn].every((p) => Object.keys(p).sort().join() === 'desc,start,stop,title'), JSON.stringify(nn));
+      const tr = await req('/api/epg/trends?lang=fr');
+      check('epg/trends: rows only when there is something to say', tr.status === 200 && Array.isArray(tr.data?.rows) && tr.data.rows.every((r) => r.items.length > 0));
+    }
+
     // ── SRV-3: a dripping provider must not stall source changes ──
     section('custom sources: a hung refresh never blocks a delete or an add');
     const addSrc = await req('/api/admin/sources', { method: 'POST', token, body: { name: `drip-${RUN}`, url: `http://127.0.0.1:${UP}/pl.m3u` } });

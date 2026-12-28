@@ -111,6 +111,7 @@ function tagText(body, tag, cap) {
 // <programme> rescan the rest of the document (the old global regex was quadratic).
 export function parseXmltv(xml) {
   const map = new Map();
+  const cats = new Map(); // a guide has ~100 category names for 60 000 programmes: one string each
   let total = 0;
   let pos = 0;
   for (;;) {
@@ -133,10 +134,16 @@ export function parseXmltv(xml) {
     const stop = stopRaw ? parseXmltvTime(stopRaw) : null;
     if (start === null) continue;
     const titleRaw = tagText(body, 'title', 2000);
+    const catRaw = tagText(body, 'category', 200);
     const descRaw = tagText(body, 'desc', 4000);
     const title = titleRaw !== null ? decode(titleRaw).slice(0, 300) : '(sans titre)';
     if (!map.has(ch)) map.set(ch, []);
-    map.get(ch).push({ start, stop, title, desc: descRaw !== null ? decode(descRaw).slice(0, 400) : null });
+    const p = { start, stop, title, desc: descRaw !== null ? decode(descRaw).slice(0, 400) : null };
+    if (catRaw) {
+      if (!cats.has(catRaw)) cats.set(catRaw, decode(catRaw).slice(0, 80));
+      p.cat = cats.get(catRaw);
+    }
+    map.get(ch).push(p);
     total++;
   }
   for (const list of map.values()) list.sort((a, b) => a.start - b.start);
@@ -332,6 +339,24 @@ function nowNext(channelId, now) {
   return { now: current, next };
 }
 
+const pub = (p) => (p ? { start: p.start, stop: p.stop, title: p.title, desc: p.desc } : null);
+
+// What a channel airs now, and what starts within `aheadMs` (on air now page, onair-index.js).
+export function airing(channelId, now, aheadMs) {
+  const nn = nowNext(channelId, now);
+  if (!nn) return null;
+  const soon = [];
+  if (nn.next) {
+    const list = byChannel.get(normEpgId(channelId));
+    for (let i = list.indexOf(nn.next); i < list.length && list[i].start <= now + aheadMs && soon.length < 24; i++) soon.push(list[i]);
+  }
+  return { now: nn.now, soon };
+}
+
+// Every programme of one channel (rerun detection), and a stamp that moves when the guide does.
+export const programmesOf = (channelId) => byChannel.get(normEpgId(channelId)) || [];
+export const epgStamp = () => byChannel;
+
 // ── Routes ─────────────────────────────────────────────────────
 export const epgPublicRouter = Router();
 
@@ -342,8 +367,9 @@ epgPublicRouter.get('/epg/now', (req, res) => {
   const out = {};
   for (const id of ids) {
     const nn = nowNext(id, now);
-    if (nn) out[id] = nn;
+    if (nn) out[id] = { now: pub(nn.now), next: pub(nn.next) };
   }
+  // `cat` stays inside: the shape of a programme here is part of the frozen contract.
   res.json({ channels: out });
 });
 

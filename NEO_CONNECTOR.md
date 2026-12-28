@@ -77,6 +77,16 @@ current in `canonicalId`.
 ## 5. Other routes (not frozen: may change with the web app)
 
 - `GET /api/config`: runtime config for the web app (auth mode, billing `checkout` flag, ads, guide).
+- `GET /api/epg/onair?theme=&discipline=&lang=en|fr|ru&limit=1..60` (28/12/2026): what is on now and within
+  three hours. `{ enabled, at, theme, discipline, disciplines: [{ id, label, count }], now: [E], soon: [E], coverage }`,
+  E = `{ title, start, stop|null, theme, state, fixture, discipline|null, disciplineLabel|null, channel }` where `channel`
+  is the shape of `/api/catalog/channels` items. `theme` = `sports news movies series kids music documentary`; none = a mix
+  of all, reruns left out. `state`: `live` ONLY when the guide itself says so, `replay` when it shows a sign of a rerun,
+  else `air` (say "on air", never "live"). Only channels whose free broadcast is established (`server/src/freecheck.js`).
+  Unknown theme or sport = 400.
+- `GET /api/epg/trends?lang=&limit=` (28/12/2026): `{ enabled, at, rows: [{ kind, sources, items: [E] }] }`, no row when
+  there is nothing to say. `kind: "news"` = programmes about a headline of the day, E carries `news: { title, source, link }`
+  (show the source); `kind: "guide"` = the same programme on `channels` channels or more (3+).
 - `GET /api/catalog/home?lang=`, `GET /api/catalog/random`, `GET /api/epg/grid`, `GET /api/epg/search?q=`.
 - `GET /api/films`, `GET /api/films/:id/play`, `GET /api/radios`, `GET /api/radios/countries`.
 - `POST /api/catalog/check {items:[{id,url}]}`: shared reachability probe (max 40 known catalog URLs per call).

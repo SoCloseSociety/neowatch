@@ -119,6 +119,8 @@ export const config = {
   // Optional default XMLTV EPG loaded at boot (your provider's guide, or a public
   // aggregated XMLTV). Programmes map to channels by tvg-id.
   epgDefaultUrl: process.env.EPG_DEFAULT_URL || '',
+  // Headlines of public broadcasters crossed with the guide (headlines.js). NEWS_RSS=off: never fetched.
+  newsRss: bool(process.env.NEWS_RSS, true),
 };
 
 // Audit the effective configuration and return actionable warnings. Run at boot

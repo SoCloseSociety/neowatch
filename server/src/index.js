@@ -19,6 +19,8 @@ import { imgRouter } from './img.js';
 import { billingPublicRouter, billingUserRouter, billingAdminRouter, stripeWebhookHandler, checkoutAvailable } from './billing.js';
 import { rateLimit } from './ratelimit.js';
 import { isNotable, uniqueByName } from './notable.js';
+import { onairRouter } from './onair-index.js';
+import { isFreeBroadcast } from './freecheck.js';
 import {
   initAuth, authenticate, requireAdmin, requireUser, gateContent, isPremium, userFromToken,
   authRouter, adminRouter, prefsRouter, getStats, privateNoStore,
@@ -176,6 +178,7 @@ app.use('/api', gateContent, sourcesPublicRouter);
 
 // EPG (program guide): now/next + programme search; admin manages XMLTV sources.
 app.use('/api', gateContent, epgPublicRouter);
+app.use('/api', gateContent, onairRouter);
 app.use('/api/admin', requireAdmin, epgAdminRouter);
 
 // Films VOD (Internet Archive public-domain catalog) -- free for everyone.
@@ -287,7 +290,7 @@ const dayRotation = (key) => hash32(`${new Date().toISOString().slice(0, 10)}|${
 function pickSpotlight(rail, premiumOk, seen) {
   let best = null, bestK = -1;
   for (const it of rail.pool) {
-    if (!it.logo || seen.has(it.url)) continue;
+    if (!it.logo || seen.has(it.url) || !isFreeBroadcast(it)) continue; // never recommend pay TV
     const c = projectChannel(it, premiumOk);
     if (c.online !== true || c.locked || !c.url) continue;
     const k = (isNotable(c.channelId) ? 4 : 0) + qualityRank(c.quality) + dayRotation(c.id);

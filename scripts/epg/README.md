@@ -16,6 +16,25 @@ pages. The guide is grabbed on the VPS and hosted as a static file the server po
 - The server reads it via `EPG_DEFAULT_URL=https://neowatch.soclose.co/epg.xml.gz` in
   `/root/neowatch/.env`.
 
+## Wider coverage (28/12/2026)
+After the usual sites, `grab.sh` asks eight more (`WIDE`, `site:max channels`) for the channels of our own catalogue the
+first ones do not have: `curate-catalogue.mjs` writes `/root/epg/curated-auto/<site>.channels.xml` (sport and news first,
+each channel asked to one site only). One request at a time per site, 0.5 s apart, two sites at once. Measured on
+28/12/2026 against the guide in production (channels with a guide, on-air index):
+
+| theme | before | after |
+|---|---|---|
+| sport | 9 | 113 |
+| news | 11 | 103 |
+| movies | 10 | 117 |
+| series | 3 | 99 |
+| kids | 8 | 59 |
+| music | 4 | 31 |
+| documentary | 1 | 47 |
+
+201 -> 997 channels, 12 300 -> 47 700 programmes, 4 MB gzipped, about 12 MB more memory in the server. `WIDE=""` goes back
+to the usual sites. `tv.mail.ru` was tried and dropped (404).
+
 ## Matching (important)
 Grabber channel ids carry a feed suffix and vary in case (`Arte.fr@SD`, `BabyTV.uk@UK`),
 while the catalog tvg-id is the bare id (`arte.fr`). `server/src/epg.js` (`normEpgId`) and
