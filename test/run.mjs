@@ -45,6 +45,7 @@ const SUITES = {
   resilience: { file: 'resilience-test.mjs', local: true },
   // The search engine alone: a pure module, no server.
   search: { file: 'search-test.mjs', local: true },
+  parsers: { file: 'parsers-test.mjs', local: true },
   notable: { file: 'notable-test.mjs', local: true },
   onair: { file: 'onair-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).

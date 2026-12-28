@@ -75,13 +75,16 @@ function parseXmltvTime(s) {
   return ms;
 }
 
-const decode = (s) =>
-  s
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
-    .trim();
+const NAMED = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+const entity = (whole, e) => {
+  if (e[0] !== '#') return NAMED[e];
+  const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+  // Control characters, lone surrogates and out-of-range codes are dropped.
+  return n < 32 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) ? '' : String.fromCodePoint(n);
+};
+const unescapeXml = (s) => (s.includes('&') ? s.replace(/&(lt|gt|quot|apos|amp|#\d{1,7}|#[xX][0-9a-fA-F]{1,6});/g, entity) : s);
+// Twice: some guide sites escape their text before it is escaped again ("&amp;#xE0;").
+const decode = (s) => unescapeXml(unescapeXml(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))).trim();
 
 // EPG channel ids often carry a feed suffix (e.g. "Arte.fr@SD", "BabyTV.uk@UK")
 // and vary in case, while the catalog tvg-id is the bare id ("Arte.fr"). Normalize
