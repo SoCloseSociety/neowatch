@@ -49,11 +49,11 @@ typecheck + build green; tokens 51/51 Lunaire + 24/24 Doux equal to Sentinel cha
 
 ### Lots A-D -- pages + web logic (parallel, disjoint files): see design spec sections 5 + 7
 ### Lot W-logic -- web correctness
-- [ ] sw.js: cache-first only for hashed /assets with res.ok and non-HTML; navigation branch only for request.mode==='navigate'; never cache errors. App: vite:preloadError reload-once + ErrorBoundary.
-- [ ] Stores: guarded localStorage everywhere; persist only stable channel fields (no proxyUrl); `freshChannel()` re-resolves via the frozen `/catalog/channel/:id` before play / mosaic; favorites merge (server + local) instead of overwrite; logout clears per-account state; cross-tab user refresh; /api/config retried.
-- [ ] HlsVideo.tsx (critical, plan): on fatal 403 in proxy mode refetch the channel once and reload; fallback to proxy only for network/manifest errors, never codec errors or after direct playback started; blocked unmuted autoplay -> retry muted, not escalation; stall recovery does not jump to buffer end on VOD; native path only if canPlayType HLS.
-- [ ] TV: Back key (Escape, Backspace, 4, 10009, 461) closes the top overlay; overlays in history; focus taken, trapped and restored; Player arrows do not hijack menus; ChannelDetail focuses Watch; `?play=1` autostart (additive, tell Sentinel).
-- [ ] i18n: browser-language detection (EN first), every hardcoded FR string moved to i18n (EN/FR/RU), Intl locale follows the UI language.
+- [x] sw.js: cache-first only for hashed /assets with res.ok and non-HTML; navigation branch only for request.mode==='navigate'; never cache errors. App: vite:preloadError reload-once + ErrorBoundary.
+- [x] Stores: guarded localStorage everywhere; persist only stable channel fields (no proxyUrl); `freshChannel()` re-resolves via the frozen `/catalog/channel/:id` before play / mosaic; favorites merge (server + local) instead of overwrite; logout clears per-account state; cross-tab user refresh; /api/config retried.
+- [x] HlsVideo.tsx (critical, plan): on fatal 403 in proxy mode refetch the channel once and reload; fallback to proxy only for network/manifest errors, never codec errors or after direct playback started; blocked unmuted autoplay -> retry muted, not escalation; stall recovery does not jump to buffer end on VOD; native path only if canPlayType HLS.
+- [x] TV: Back key (Escape, Backspace, 4, 10009, 461) closes the top overlay; overlays in history; focus taken, trapped and restored; Player arrows do not hijack menus; ChannelDetail focuses Watch; `?play=1` autostart (additive, tell Sentinel).
+- [x] i18n: browser-language detection (EN first), every hardcoded FR string moved to i18n (EN/FR/RU), Intl locale follows the UI language.
 
 ### Lot TV-APK -- Android TV that works without Chrome
 - [ ] `android/` WebView shell project in the repo (same package `co.soclose.neowatch.twa`, same signing key from `~/Documents/VsCodeN30/neowatch-signing`, never committed), Leanback launcher + banner, D-pad, autoplay allowed, Back = history back. Build locally; DO NOT publish to /app.apk until the owner says so and Sentinel updates `androidtv.py` (NAVIGATEURS_DE_TWA).
@@ -72,7 +72,7 @@ Needs the owner: the nginx document headers (DEPLOY.md snippet), the deploy itse
 Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), contract 34/34 on a throwaway server, e2e smoke 15/15, verifier 0 faults outside radio logo hosts, TV funnel at 960x540 (land -> OK plays, Back closes + restores focus, Back on a `/chaine/<id>` deep link goes Home). Fixed: Premium promo strip promised "no ads, bigger multi-view, your playlists" (not Premium features) -> the real ones, and hidden while `billing.checkout` is false; footer "Import a playlist" (opened Pricing, no such user feature) removed; off-air pill contrast (3.35:1 -> ink-2); TV focus lost on a same-page view change (category tile -> grid, Back -> Home); Android shell Back now calls `window.__nwBack()` first (a widget deep link went out of the app instead of Home; compiled, not run on a device); stale `tasks/verify-design.mjs` comments; CLAUDE.md sw.js line.
 
 ### Deploy (owner go-ahead required)
-- [ ] `bash scripts/deploy.sh` after all lots are green; tell sentinelhouse-c3 when live.
+- [x] `bash scripts/deploy.sh` after all lots are green; tell sentinelhouse-c3 when live.
 
 ## Review (28/12/2026 -- known channels, on air now, stability) -- DEPLOYED
 
@@ -95,6 +95,8 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [x] Boot order: the saved health verdicts are read before the server listens (a dead channel turned green after a restart),
       and the first health pass waits for the custom lists (found by a test that failed one time in three).
 - [ ] Watch the nightly guide collection (04:12 UTC) with the streaming reader.
+- [x] Guide sources: france.tv dropped (its API answers 404; every channel but LCP comes from another site), the dead
+      `Flash` file of i.mjh.nz no longer uses the cap, parliament channels are picked (LCP): 11 more channels asked.
 - [x] Deployed 28/12/2026 04:25Z (8434f0d, owner go-ahead); e2e on production 15/15.
 - [x] `main` = what is live.
 

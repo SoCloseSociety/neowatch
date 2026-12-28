@@ -51,7 +51,7 @@ day and search actually match. Don't remove that normalization or coverage drops
   also builds `curated/tv.blue.ch.channels.xml` (Swiss site, has both) and `grab.sh` includes
   `tv.blue.ch`. That closes the last gap -> 14/14 popular FR channels.
 - `grab.sh` guards on **channel count >= 30** (not raw programme count) before swapping the
-  live guide, so a partial france.tv-only run (8 ch) can't overwrite a richer guide.
+  live guide, so a partial run (a few channels) can't overwrite a richer guide.
 - The Node server re-fetches the hosted guide **every 6h in-process** (`epg.js` refreshTimer),
   so the nightly grab reaches users without a restart. (Before this, the server only loaded
   EPG at boot -- the file updated but users saw a stale guide.)
@@ -59,7 +59,7 @@ day and search actually match. Don't remove that normalization or coverage drops
 ## Refresh manually
 ```bash
 ssh helper-vps 'bash /root/epg/curate-fr.sh'                       # rebuild the curated FR list
-ssh helper-vps 'SITES="france.tv programme-tv.net" bash /root/epg/grab.sh'   # fast FR-only (~5 min)
+ssh helper-vps 'SITES="programme-tv.net" bash /root/epg/grab.sh'   # fast FR-only (~5 min)
 ssh helper-vps 'bash /root/epg/grab.sh'                            # full (FR + IT), slower
 ```
 Coverage: **14/14 popular FR channels** (incl. BFMTV + C8 via tv.blue.ch) + ~55 channels total

@@ -7,10 +7,11 @@ cd /root/epg/epg || exit 1
 
 OUT="${OUT:-/root/epg/guide.xml}"
 HOSTED="${HOSTED:-/var/www/neowatch/epg.xml.gz}"
-# france.tv (public FR) + programme-tv.net (curated ~48 FR) + tv.blue.ch (curated:
+# programme-tv.net (curated ~48 FR) + tv.blue.ch (curated:
 # BFMTV/C8, which the FR aggregators 404 on) + guidatv.sky.it (IT). Dropped
-# tv-programme.telecablesat.fr / mi.tv / ontvtonight.com -- they chronically time out.
-SITES="${SITES:-france.tv programme-tv.net tv.blue.ch guidatv.sky.it}"
+# tv-programme.telecablesat.fr / mi.tv / ontvtonight.com -- they chronically time out,
+# and france.tv (28/12/2026: its guide API is gone, 404; its channels come from the others).
+SITES="${SITES:-programme-tv.net tv.blue.ch guidatv.sky.it}"
 # Per-site budget: the FR aggregators (~300 channels x 2 days) need far more than the
 # old 20 min, so allow 50 min each.
 SITE_TIMEOUT="${SITE_TIMEOUT:-3000}"
@@ -75,8 +76,8 @@ fi
 if node /root/epg/merge.mjs "$PARTS" "$TMPOUT"; then
   PROGS="$(grep -c '<programme' "$TMPOUT" 2>/dev/null || echo 0)"
   CHANS="$(grep -c '<channel ' "$TMPOUT" 2>/dev/null || echo 0)"
-  # Guard on CHANNEL COUNT: a real grab (curated FR ~48 + france.tv 8 + IT) has 30+
-  # channels; a partial france.tv-only run has just 8 and must NOT overwrite a richer
+  # Guard on CHANNEL COUNT: a real grab (curated FR ~48 + IT) has 30+
+  # channels; a partial run of a few channels must NOT overwrite a richer
   # guide. Channel count is a better quality signal than raw programme count (one
   # Italian site alone can dwarf the FR channels we actually care about).
   if [ "$CHANS" -ge 30 ] && [ "$PROGS" -gt 1000 ]; then

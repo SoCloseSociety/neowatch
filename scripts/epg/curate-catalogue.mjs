@@ -30,7 +30,9 @@ const playable = new Set(streams.map((s) => bare(s.channel)).filter(Boolean));
 const meta = new Map(channels.map((c) => [bare(c.id), c]));
 
 // Themes people look for "right now", in the order the room is given.
-const THEME = { sports: 6, news: 4, movies: 3, kids: 3, documentary: 3, series: 3, music: 2, general: 3, entertainment: 2 };
+const THEME = { sports: 6, news: 4, movies: 3, kids: 3, documentary: 3, series: 3, music: 2, general: 3, entertainment: 2, legislative: 2 };
+// Files whose source is gone (404): asking them would only waste the site's cap.
+const GONE = new Set(['i.mjh.nz_flash.channels.xml']);
 // Channels already asked elsewhere: SKIP_FILES = channels.xml files, separated by ":".
 const taken = new Set((process.env.SKIP_FILES || '').split(':').filter((f) => f && existsSync(f))
   .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/xmltv_id="([^"]+)"/g)].map((m) => bare(m[1]))));
@@ -43,7 +45,7 @@ for (const spec of wanted) {
   const dir = join(clone, 'sites', site);
   if (!existsSync(dir)) { console.error(`  ${site}: unknown site`); continue; }
   const found = new Map();
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.channels.xml')).sort()) {
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.channels.xml') && !GONE.has(n)).sort()) {
     for (const line of readFileSync(join(dir, f), 'utf8').match(/<channel [^>]*>[^<]*<\/channel>/g) || []) {
       const id = bare((line.match(/xmltv_id="([^"]*)"/) || [])[1]);
       if (id && playable.has(id) && !taken.has(id) && !found.has(id) && meta.has(id) && !meta.get(id).is_nsfw) found.set(id, line);
