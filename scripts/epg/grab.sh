@@ -43,7 +43,16 @@ WIDE="${WIDE-i.mjh.nz:180 plex.tv:90 sky.com:160 tv.blue.ch:180 tv.sfr.fr:60 plu
 AUTO=/root/epg/curated-auto
 wide_one() {
   local s="$1"
-  if nice timeout 1500 npx epg-grabber --config="sites/$s/$s.config.js" --channels="$AUTO/$s.channels.xml" --output="$PARTS/wide-$s.xml" --days=2 --delay=500 >/dev/null 2>&1; then
+  case "$s" in i.mjh.nz|epg.iptvx.one)
+    # Whole XMLTV files: read as a stream (100 MB of memory instead of 1 GB, seconds instead of minutes).
+    if nice timeout 1500 node --max-old-space-size=384 /root/epg/xmltv-filter.mjs "$s" "$AUTO/$s.channels.xml" "$PARTS/wide-$s.xml" 2; then
+      echo "  ok wide $s ($(grep -c '<programme' "$PARTS/wide-$s.xml" 2>/dev/null) progs)"
+    else
+      echo "  FAIL/timeout wide $s"; rm -f "$PARTS/wide-$s.xml"
+    fi
+    return ;;
+  esac
+  if NODE_OPTIONS=--max-old-space-size=384 nice timeout 1500 npx epg-grabber --config="sites/$s/$s.config.js" --channels="$AUTO/$s.channels.xml" --output="$PARTS/wide-$s.xml" --days=2 --delay=500 >/dev/null 2>&1; then
     echo "  ok wide $s ($(grep -c '<programme' "$PARTS/wide-$s.xml" 2>/dev/null) progs)"
   else
     echo "  FAIL/timeout wide $s"

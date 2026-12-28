@@ -10,7 +10,7 @@ are listed at the end.
 | `npm run typecheck` | web TypeScript | 10 s |
 | `npm run build` | typecheck + production build (`web/dist`) | 20 s |
 | `npm test` | every server suite below, on throwaway servers | 2 to 3 min |
-| `node test/run.mjs contract proxy` | a subset of suites (names: `contract integration proxy img account catalog hardening resilience session search notable onair homecache`) | |
+| `node test/run.mjs contract proxy` | a subset of suites (names: `contract integration proxy img account catalog hardening resilience session search notable onair xmltv homecache`) | |
 | `node test/verify-design.mjs --keys` | every `t('key')` used in `web/src` exists in EN, FR and RU (static) | 1 s |
 | `node test/verify-design.mjs <port> --pages ... --formats ... --measure --out DIR` | design rules in a real Chrome (12 px floor, one primary, contrast, focus ring, jargon, mixed languages...), one screenshot per page | 1 to 5 min |
 | `npm run test:e2e` | Playwright smoke: home, search, channel page, play, guide, filter URL, language (`BASE=` the server; default: the live site, GET only) | 1 min |
@@ -50,6 +50,7 @@ with Sentinel House `charte.css`) is local only: that file is not in this repo.
 | notable | `test/notable-test.mjs` (no server) | the editorial order of rows and lists (`server/src/notable.js`): known free channels first, never above a working one when down, no pay-TV, one entry per name | 10 |
 | onair | `test/onair-test.mjs` (no server) | what a guide programme is (`onair.js`: theme, sport, live / on air / rerun, titles), which channels may be recommended (`freecheck.js`), headlines crossed with the guide (`headlines.js`) | 94 |
 | resilience | `test/resilience-test.mjs` (boots its own servers against a fake iptv-org) | an outage since the boot is never "warming up" (503 all along); an empty or halved stream list is refused, in memory and on disk; a channel whose segments are dead is not turned green by a quick check; every sweep pass takes on every stream; HEAD on a live stream answers and stops the download; the last active admin cannot delete the account | 9 |
+| xmltv | `test/xmltv-filter-test.mjs` (no server, no network) | the streaming reader of the whole-file guide sites (`scripts/epg/xmltv-filter.mjs`): asked channels and window only, films cut in parts joined, same answer however the bytes arrive, a broken file never fills the memory | 7 |
 | homecache | `test/home-cache-test.mjs` (no server; Node 22.6+ runs the TypeScript source with `--experimental-strip-types`, skipped on an older Node) | the Home payload copy a cold open paints before `/api/catalog/home` answers (`web/src/lib/homeCache.ts`): nothing signed stored or read back, 12 h max age, one copy at a time per language and tier, a free viewer never reads a premium copy, corrupt or older-build entries refused, blocked or full storage never throws, the Home.tsx wiring (first render reads the copy, fresh payload saved only once the account is known, keyed by tier) | 33 |
 
 The catalog and account suites have other modes for one-off runs (each file's header explains

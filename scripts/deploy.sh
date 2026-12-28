@@ -179,7 +179,7 @@ fi
 
 echo "==> 7/8 EPG scripts (scripts/epg -> $EPG, no delete: curated/ and the grabber stay)"
 # --chmod: cron runs /root/epg/grab.sh directly, it must stay executable.
-rsync -az --chmod=F755 -e "$RSH" ./scripts/epg/grab.sh ./scripts/epg/curate-fr.sh ./scripts/epg/merge.mjs ./scripts/epg/curate-catalogue.mjs "$HOST:$EPG/"
+rsync -az --chmod=F755 -e "$RSH" ./scripts/epg/grab.sh ./scripts/epg/curate-fr.sh ./scripts/epg/merge.mjs ./scripts/epg/curate-catalogue.mjs ./scripts/epg/xmltv-filter.mjs "$HOST:$EPG/"
 
 echo "==> 8/8 restart + verify"
 remote "systemctl restart neowatch"

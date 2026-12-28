@@ -65,3 +65,7 @@ ssh helper-vps 'bash /root/epg/grab.sh'                            # full (FR + 
 Coverage: **14/14 popular FR channels** (incl. BFMTV + C8 via tv.blue.ch) + ~55 channels total
 after the curated grab. The long tail has no public guide; the detail page degrades gracefully
 ("Programme non disponible").
+
+`i.mjh.nz` and `epg.iptvx.one` publish whole XMLTV files: epg-grabber parses them in one piece (0.7 to 1 GB of memory
+each), which put the shared 4 GB host in swap on the first run (28/12/2026). `xmltv-filter.mjs` reads them as a stream
+instead (about 100 MB, seconds); the other sites run with a 384 MB heap limit.

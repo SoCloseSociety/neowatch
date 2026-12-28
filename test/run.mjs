@@ -48,6 +48,7 @@ const SUITES = {
   notable: { file: 'notable-test.mjs', local: true },
   onair: { file: 'onair-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
+  xmltv: { file: 'xmltv-filter-test.mjs', local: true },
   homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };
 
