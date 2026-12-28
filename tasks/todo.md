@@ -295,7 +295,7 @@ animations only, content never overflows its card, first row inside the first sc
 - [x] Dependencies: 15 advisories -> 0 (React Router 7, hls.js 1.7, vite 6.4.6, undici 6.29.2).
 - [x] Tests: new `search` suite (74), every suite green, e2e 15/15, design 0 faults (36 pages).
 - [x] Merged with the streaming UI of `main` (`d7dcaa1`, live since 19/12): every suite, e2e and typing test run again on the merge.
-- [ ] Deploy (`scripts/deploy.sh`, go given 27/12): from the Mac, senti4 has no key on helper-vps. Sentinel House needs no change: it relays our search. Optional there: send `lang=fr`.
+- [x] Deployed 28/12/2026 @ `e453ce3` from senti4 (`NEOWATCH_HOST`/`NEOWATCH_SSH`, the owner's key). Checked live: france24, bfmtv, eurnews, canal plus, первый канал. Sentinel House needs no change: it relays our search. Optional there: send `lang=fr`.
 
 ### Review
 Checked with Sentinel House's own `rechercher_neowatch()` against prod and this branch: 10 queries of 10 fixed.
