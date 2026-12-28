@@ -648,7 +648,7 @@ authRouter.delete('/me', authLimit, authenticate, requireUser, wrap(async (req, 
   if (typeof password !== 'string' || password.length > PW_MAX || !(await bcrypt.compare(password, req.user.passwordHash))) {
     return res.status(401).json({ error: 'password is incorrect' });
   }
-  if (req.user.role === 'admin' && users.filter((u) => u.role === 'admin').length <= 1) {
+  if (req.user.role === 'admin' && users.filter((u) => u.role === 'admin' && u.status === 'active').length <= 1) {
     return res.status(400).json({ error: 'cannot delete the last admin account' });
   }
   try {

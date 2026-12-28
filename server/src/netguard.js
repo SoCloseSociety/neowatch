@@ -102,7 +102,8 @@ export async function assertPublicHost(urlStr) {
   try {
     const addrs = await lookup(host, { all: true });
     ok = addrs.length > 0 && !addrs.some((a) => isPrivateIp(a.address));
-  } catch {
+  } catch (e) {
+    if (e?.code === 'EAI_AGAIN') throw e; // our resolver is down: nothing learnt about this host
     ok = false;
   }
   if (hostCache.size > 5000) hostCache.clear();

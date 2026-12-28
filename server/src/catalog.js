@@ -206,6 +206,14 @@ async function fetchJson(name) {
 // Fresh disk cache first, then network (persisted atomically). When the network fails,
 // `allowStale` serves the stale disk copy instead of failing: used when there is
 // nothing in memory yet (boot), so an iptv-org outage never turns a usable cache into 503.
+// An empty list, or one that lost more than half of what we hold, is a bad publication and
+// not news: refused (never written to disk), unless it still says so after a week.
+const SHRINK_ACCEPT_MS = 7 * 24 * 3600_000;
+function refuseShrunk(name, data, cached) {
+  if (!data.length && (name === 'streams' || name === 'channels')) throw new Error(`${name}: empty list refused`);
+  const had = cached ? cached.data.length : 0;
+  if (had >= 100 && data.length < had / 2 && Date.now() - cached.ts < SHRINK_ACCEPT_MS) throw new Error(`${name}: ${data.length} entries instead of ${had}, refused`);
+}
 async function loadDataset(name, allowStale) {
   const file = join(config.cacheDir, `${name}.json`);
   let cached = null;
@@ -218,6 +226,7 @@ async function loadDataset(name, allowStale) {
   if (cached && Date.now() - cached.ts < config.catalogTtlMs) return { ...cached, stale: false };
   try {
     const data = await fetchJson(name);
+    refuseShrunk(name, data, cached);
     const ts = Date.now();
     await writeFileAtomic(file, JSON.stringify({ ts, data })).catch((err) => console.warn(`[catalog] cache write ${name}: ${err.message}`));
     return { ts, data, stale: false };

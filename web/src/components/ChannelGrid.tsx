@@ -6,7 +6,7 @@ import { useSettings } from '@/store/settingsStore';
 import { usePrefs } from '@/store/prefsStore';
 import { ChannelCard, type PlayFn } from './ChannelCard';
 import { healthOf } from './Rail';
-import { CardSkeleton, EmptyState, Spinner } from './ui';
+import { CardSkeleton, EmptyState, Spinner, btnClass } from './ui';
 import { useT } from '@/lib/i18n';
 
 // Responsive from phone (2 cols) up to 4K TV / ultrawide (2xl).
@@ -16,6 +16,11 @@ const DENSITY: Record<string, string> = {
   compact: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-10',
 };
 
+// "Online only" hides what is not checked yet, so the end of the list stays in view: judge
+// the page in hand before asking for the next one (it used to pull the whole category).
+const unsettled = (s: Pick<ReturnType<typeof useCatalog.getState>, 'filters' | 'channels' | 'health'>) =>
+  s.filters.onlineOnly && s.channels.some((c) => c.url && (!s.health[c.url] || s.health[c.url] === 'checking'));
+
 export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
   // Field selectors (not the whole store) so the grid only re-renders when a slice
   // it actually uses changes -- not on every unrelated catalog mutation.
@@ -24,6 +29,7 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
   const health = useCatalog((s) => s.health);
   const loading = useCatalog((s) => s.loading);
   const loadingMore = useCatalog((s) => s.loadingMore);
+  const moreError = useCatalog((s) => s.moreError);
   const error = useCatalog((s) => s.error);
   const page = useCatalog((s) => s.page);
   const pages = useCatalog((s) => s.pages);
@@ -36,6 +42,7 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
   const sentinelEl = useRef<HTMLDivElement | null>(null);
   const observer = useRef<IntersectionObserver | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const waiting = unsettled({ filters, channels, health });
   const t = useT();
 
   // When the active filter changes (e.g. entering the grid from Home), scroll the
@@ -105,7 +112,7 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
     const io = new IntersectionObserver(
       (entries) => {
         const s = useCatalog.getState();
-        if (entries[0]?.isIntersecting && s.page < s.pages && !s.loadingMore && !s.loading) s.loadMore();
+        if (entries[0]?.isIntersecting && s.page < s.pages && !s.loadingMore && !s.loading && !s.moreError && !unsettled(s)) s.loadMore();
       },
       { rootMargin: '600px' }
     );
@@ -117,10 +124,10 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
   useEffect(() => {
     const el = sentinelEl.current;
     const io = observer.current;
-    if (!el || !io || loadingMore) return;
+    if (!el || !io || loadingMore || moreError || waiting) return;
     io.unobserve(el);
     io.observe(el);
-  }, [page, pages, loadingMore]);
+  }, [page, pages, loadingMore, moreError, waiting]);
   useEffect(() => () => observer.current?.disconnect(), []);
 
   const gridClass = clsx('grid gap-x-[var(--ecart-cartes)] gap-y-[calc(var(--ecart-cartes)_+_4px)]', DENSITY[density]);
@@ -205,6 +212,12 @@ export function ChannelGrid({ onPlay }: { onPlay: PlayFn }) {
       {!filters.favoritesOnly && page < pages && (
         <div ref={sentinelRef} className="flex justify-center py-8">
           {loadingMore && <Spinner />}
+          {moreError && !loadingMore && (
+            <div role="status" className="flex flex-wrap items-center justify-center gap-3">
+              <p className="m-0 text-sous text-ink-2">{t('grid.error')}</p>
+              <button type="button" className={btnClass('secondary')} onClick={() => useCatalog.getState().loadMore()}>{t('empty.tryAgain')}</button>
+            </div>
+          )}
         </div>
       )}
     </div>

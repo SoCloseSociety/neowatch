@@ -134,7 +134,8 @@ const bootAt = Date.now();
 app.get('/api/health', (req, res) => {
   ensureCatalog().catch(() => {}); // a poll also kicks a due refresh / cold retry (backoff-gated)
   const c = catalogStatus();
-  const warming = c.building && !c.total;
+  // Only the FIRST build is a warm-up: a retry after a failure is still an empty catalog.
+  const warming = c.building && !c.total && !c.lastFailAt && !c.updatedAt;
   const tooOld = c.ageMs !== null && c.ageMs > 2 * config.catalogTtlMs;
   const ok = warming || (c.total > 0 && !tooOld);
   const h = healthStats();

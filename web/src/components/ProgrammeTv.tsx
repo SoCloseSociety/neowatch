@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { ArrowLeft, Radio, CalendarClock } from 'lucide-react';
@@ -21,6 +21,8 @@ const LABEL_W_PHONE = 120; // a phone keeps more of the time axis in view
 const ROW_H = 60;
 const HOURS = 14;       // visible window length (scrollable)
 const MIN_W = 24;       // narrower blocks are not drawn (no readable text fits)
+
+const startOfWindow = () => { const d = new Date(); d.setMinutes(0, 0, 0); return d.getTime() - 3600000; };
 
 interface Block { p: GP; left: number; width: number; end: number }
 
@@ -59,6 +61,8 @@ export function ProgrammeTv() {
   const [enabled, setEnabled] = useState(true);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reload, setReload] = useState(0);
+  const [silent, setSilent] = useState(0); // read again without taking the grid away
+  const shownFor = useRef('');
   const [busy, setBusy] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [labelW, setLabelW] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? LABEL_W_PHONE : LABEL_W));
@@ -85,18 +89,39 @@ export function ProgrammeTv() {
 
   useEffect(() => {
     let alive = true;
-    setState('loading');
+    const wanted = `${country}|${category}|${reload}`;
+    const again = shownFor.current === wanted;
+    if (!again) setState('loading');
+    readAt.current = Date.now();
     const qs = new URLSearchParams();
     if (country) qs.set('country', country);
     if (category) qs.set('category', category);
     api.get<{ channels: GC[]; enabled?: boolean }>(`/epg/grid?${qs.toString()}`)
-      .then((r) => { if (alive) { setChannels(r.channels || []); setEnabled(r.enabled !== false); setState('ready'); } })
-      .catch(() => { if (alive) { setChannels([]); setState('error'); } });
+      .then((r) => { if (alive) { setChannels(r.channels || []); setEnabled(r.enabled !== false); setState('ready'); shownFor.current = wanted; } })
+      .catch(() => { if (alive && !again) { setChannels([]); setState('error'); } });
     return () => { alive = false; };
-  }, [country, category, reload]);
+  }, [country, category, reload, silent]);
 
-  const now = Date.now();
-  const windowStart = useMemo(() => { const d = new Date(); d.setMinutes(0, 0, 0); return d.getTime() - 3600000; }, []);
+  // A guide left open on a TV: the now line and the programme on air move with the clock,
+  // the programmes are read again every half hour, and the window follows after 3 hours.
+  const [now, setNow] = useState(() => Date.now());
+  const [windowStart, setWindowStart] = useState(startOfWindow);
+  const readAt = useRef(Date.now());
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return;
+      const at = Date.now();
+      setNow(at);
+      setWindowStart((w) => (at - w > 3 * 3600000 ? startOfWindow() : w));
+      if (at - readAt.current > 30 * 60000) {
+        readAt.current = at;
+        setSilent((n) => n + 1);
+      }
+    };
+    const iv = setInterval(tick, 30_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', tick); };
+  }, []);
   const gridW = HOURS * 60 * PX_PER_MIN;
   const xOf = (ms: number) => ((ms - windowStart) / 60000) * PX_PER_MIN;
   const hourMarks = Array.from({ length: HOURS }, (_, i) => windowStart + i * 3600000);
@@ -109,7 +134,7 @@ export function ProgrammeTv() {
     const sc = scrollerRef.current;
     if (sc) sc.scrollLeft = Math.max(0, xOf(Date.now()) - 60);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, channels]);
+  }, [state, channels.length > 0, windowStart]);
 
   // The grid carries a short projection: fetch the playable channel, then play it.
   const playChannel = async (g: GC) => {
@@ -130,6 +155,37 @@ export function ProgrammeTv() {
     } finally {
       setBusy(null);
     }
+  };
+
+  // Arrows follow the grid: Left / Right along the row, Up / Down to the block under the same
+  // time. (Wide blocks have far centres: the shared nearest-centre move left the row.)
+  const onGridKey = (e: React.KeyboardEvent) => {
+    if (!e.key.startsWith('Arrow') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const cur = e.target as HTMLElement;
+    const row = cur.closest<HTMLElement>('[data-prog-row]');
+    if (!row) return;
+    const cells = [...row.querySelectorAll<HTMLElement>('button')];
+    let to: HTMLElement | undefined;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      to = cells[cells.indexOf(cur) + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (!to) return e.preventDefault(); // the end of a row is an end, not a jump elsewhere
+    } else {
+      const next = (e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling) as HTMLElement | null;
+      if (!next?.matches('[data-prog-row]')) return; // out of the grid: the shared move
+      const there = [...next.querySelectorAll<HTMLElement>('button')];
+      if (!cur.hasAttribute('data-prog')) to = there[0];
+      else {
+        const box = cur.getBoundingClientRect();
+        const from = scrollerRef.current?.getBoundingClientRect().left ?? 0;
+        const x = Math.max(box.left, from + labelW) + 8; // the part of the block in sight
+        const gap = (b: HTMLElement) => { const r = b.getBoundingClientRect(); return x < r.left ? r.left - x : x > r.right ? x - r.right : 0; };
+        to = there.filter((b) => b.hasAttribute('data-prog')).sort((a, b) => gap(a) - gap(b))[0] || there[0];
+      }
+    }
+    if (!to) return;
+    e.preventDefault();
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
   const countries = meta?.countries || [];
@@ -176,7 +232,7 @@ export function ProgrammeTv() {
           )
         ) : (
           <div ref={scrollerRef} className="nw-thin overflow-x-auto rounded-card border border-line bg-card">
-            <div className="relative" style={{ width: labelW + gridW }}>
+            <div className="relative" style={{ width: labelW + gridW }} onKeyDown={onGridKey}>
               {/* Time header */}
               <div className="sticky top-0 z-20 flex h-9 border-b border-line bg-[var(--bg-1)]">
                 <div className="sticky left-0 z-10 shrink-0 border-r border-line bg-[var(--bg-1)]" style={{ width: labelW }} />
@@ -210,6 +266,7 @@ export function ProgrammeTv() {
                           key={`${p.start}-${p.title}`}
                           type="button"
                           data-prog=""
+                          data-autofocus={isNow && ch === channels[0] ? '' : undefined}
                           onClick={() => (isNow ? playChannel(ch) : navigate(`/chaine/${ch.id}`))}
                           title={`${fmtTime(p.start)} ${p.title}`}
                           aria-label={`${fmtTime(p.start)} ${p.title}`}
@@ -218,7 +275,7 @@ export function ProgrammeTv() {
                             'absolute bottom-1.5 top-1.5 overflow-hidden rounded-field border px-2 text-left leading-tight',
                             isNow ? 'border-line-strong bg-[var(--bg-4)] text-ink' : 'border-line bg-[var(--bg-2)] text-ink-2'
                           )}
-                          style={{ left, width }}
+                          style={{ left, width, scrollMarginLeft: labelW + 8 }}
                         >
                           <span className="meta block">{fmtTime(p.start)}</span>
                           <span className="block truncate text-libelle font-medium" translate="no">{p.title}</span>

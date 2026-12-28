@@ -253,6 +253,8 @@ proxyRouter.get('/proxy', proxyLimit, async (req, res) => {
     res.setHeader('Content-Type', mediaType(upstream.headers.get('content-type')));
     lockDown(res);
     res.status(upstream.status);
+    // Express serves HEAD through this route: nothing to relay, and nothing would slow the download.
+    if (req.method === 'HEAD') { reader?.cancel().catch(() => {}); return res.end(); }
 
     if (reader) {
       let aborted = false;

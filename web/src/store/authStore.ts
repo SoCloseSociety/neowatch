@@ -60,12 +60,11 @@ export const useAuth = create<AuthState>((set, get) => ({
   error: null,
 
   init: async () => {
-    const config = await loadConfig();
+    // Resolve the account (or schedule the retry) BEFORE the app renders, so the catalog
+    // is loaded once, for the right user. Both at once: neither needs the other's answer.
+    const [config] = await Promise.all([loadConfig(), get().refresh()]);
     if (config) set({ config });
     else scheduleConfigRetry((c) => set({ config: c }));
-    // Resolve the account (or schedule the retry) BEFORE the app renders, so the catalog
-    // is loaded once, for the right user.
-    await get().refresh();
     set({ ready: true });
   },
 

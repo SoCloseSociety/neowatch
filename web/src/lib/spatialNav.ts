@@ -394,19 +394,22 @@ function watchLayers() {
 }
 
 // ── initial focus (TV) ───────────────────────────────────────────────────
-/** Focus [data-autofocus] (the page's main action), else the first visible `fallback`, when nothing is focused yet. */
+/** Focus [data-autofocus] (the page's main action), else the first visible `fallback`, when nothing is
+ *  focused yet; and again within `timeoutMs` if what it chose left with a view that was being replaced
+ *  (Home shown for a moment before the grid its address asks for). A focus the viewer moved ends it. */
 export function focusAutofocus(timeoutMs = 8000, fallback?: string) {
   if (typeof document === 'undefined') return;
   const end = Date.now() + timeoutMs;
+  let mine: HTMLElement | undefined;
   const tryFocus = () => {
     const a = document.activeElement;
-    if (layers.length || (a && a !== document.body && a !== document.documentElement)) return;
-    const el =
-      [...document.querySelectorAll<HTMLElement>('[data-autofocus]')].find(isVisible) ||
-      (fallback ? [...document.querySelectorAll<HTMLElement>(fallback)].find(isVisible) : undefined);
-    if (el) {
-      el.focus({ preventScroll: true });
-      return;
+    const held = a && a !== document.body && a !== document.documentElement;
+    if (layers.length || (held && a !== mine)) return;
+    if (!held) {
+      mine =
+        [...document.querySelectorAll<HTMLElement>('[data-autofocus]')].find(isVisible) ||
+        (fallback ? [...document.querySelectorAll<HTMLElement>(fallback)].find(isVisible) : undefined);
+      mine?.focus({ preventScroll: true });
     }
     if (Date.now() < end) setTimeout(tryFocus, 150);
   };
@@ -494,6 +497,27 @@ function caretAtEdge(el: HTMLElement, dir: 'left' | 'right'): boolean {
   return dir === 'left' ? start === 0 : end === el.value.length;
 }
 
+// The <select> whose list is open on a TV: its keys are the browser's until it closes.
+let picking: HTMLSelectElement | null = null;
+const donePicking = () => { picking = null; };
+function onSelectKey(e: KeyboardEvent) {
+  const s = e.target;
+  if (!isTV() || !(s instanceof HTMLSelectElement)) return;
+  if (picking === s) {
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      donePicking();
+      if (e.key === 'Escape') e.stopImmediatePropagation(); // Back closes the list, not the page
+    }
+    return;
+  }
+  if (e.key !== 'Enter' || typeof s.showPicker !== 'function') return;
+  try {
+    s.showPicker();
+    picking = s;
+    e.preventDefault();
+  } catch { /* the browser opens it its own way */ }
+}
+
 function onArrow(e: KeyboardEvent) {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
   const dir = DIRS[e.key];
@@ -505,7 +529,9 @@ function onArrow(e: KeyboardEvent) {
   if (tgt && (isField(tgt) || (tgt as HTMLInputElement).type === 'range') && (dir === 'left' || dir === 'right')) {
     if (!isTV() || (tgt as HTMLInputElement).type === 'range' || !caretAtEdge(tgt, dir)) return;
   }
-  if (tgt && tgt.tagName === 'SELECT') return;
+  // A <select> takes the arrows for itself: on a TV each press changed the filter and the
+  // focus never got out. There, arrows walk on, and OK opens the list (onSelectKey).
+  if (tgt && tgt.tagName === 'SELECT' && (!isTV() || picking === tgt)) return;
   e.preventDefault();
   move(dir);
 }
@@ -551,6 +577,10 @@ export function initSpatialNav() {
   if (inited || typeof window === 'undefined') return;
   inited = true;
   // Bubble phase: component handlers (rails, grid, the player) run first and may preventDefault.
+  window.addEventListener('keydown', onSelectKey, true);
+  window.addEventListener('change', donePicking, true);
+  window.addEventListener('blur', donePicking, true); // a field, or the window under a native list
+  window.addEventListener('focus', donePicking); // ... and its return
   window.addEventListener('keydown', onArrow, false);
   window.addEventListener('keydown', onTab, false);
   window.addEventListener('keydown', onBackKey, false);

@@ -278,7 +278,7 @@ function RouterBridge() {
     if (!isTV()) return;
     const a = document.activeElement;
     if (a && a !== document.body && document.body.contains(a) && a.closest('main')) (a as HTMLElement).blur();
-    focusAutofocus(4000);
+    focusAutofocus(4000, '[data-card],[data-prog]'); // a grid or the guide opened by its address has no main action
   }, [pathname]);
   // Same page, new view (a category tile opens the grid, Back returns Home): the
   // element that had the focus is gone. Only when nothing holds it (never steal it
@@ -288,9 +288,14 @@ function RouterBridge() {
     if (lastSearch.current === search) return; // first render: the effect above owns it
     lastSearch.current = search;
     if (!isTV()) return;
-    const a = document.activeElement;
-    if (a && a !== document.body && a !== document.documentElement) return;
-    focusAutofocus(4000, '[data-card]');
+    // One beat later: the card that held the focus is still there while this runs, and it
+    // leaves with the old view a moment after (OK then did nothing until an arrow).
+    const timers = [60, 400].map((ms) => setTimeout(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body && a !== document.documentElement) return;
+      focusAutofocus(4000, '[data-card],[data-prog]');
+    }, ms));
+    return () => timers.forEach(clearTimeout);
   }, [search]);
   return null;
 }

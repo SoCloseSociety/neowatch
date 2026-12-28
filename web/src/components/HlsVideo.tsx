@@ -124,6 +124,8 @@ export function HlsVideo({ channel, muted, controls = true, className, lowRes = 
 
   // The channel as last resolved (fresh signed links), kept across retries and feed
   // switches. Not a url-keyed memo: a re-signed copy of the same url replaces it (PLAY-2).
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const chRef = useRef<Channel>(channel);
   const keyRef = useRef(channel.url); // the prop url this copy belongs to (a refresh may move .url)
   if (keyRef.current !== channel.url) {
@@ -145,7 +147,11 @@ export function HlsVideo({ channel, muted, controls = true, className, lowRes = 
   }, [channel.url]);
 
   // The viewer muted or unmuted on purpose: the "Turn sound on" prompt is moot.
+  // (Not when WE muted: that change comes back through the same prop and used to take the
+  // prompt away with it, so a refused autoplay stayed silent with no way out on screen.)
+  const forcedMute = useRef(false);
   useEffect(() => {
+    if (forcedMute.current) { forcedMute.current = false; return; }
     setAutoMuted(false);
   }, [muted]);
 
@@ -256,7 +262,7 @@ export function HlsVideo({ channel, muted, controls = true, className, lowRes = 
         if (!video.muted) {
           video.muted = true;
           setAutoMuted(true);
-          onMutedChange?.(true);
+          if (!mutedRef.current && onMutedChange) { forcedMute.current = true; onMutedChange(true); }
           video.play().catch((e2: unknown) => {
             if (destroyed || (e2 as { name?: string })?.name !== 'NotAllowedError') return;
             clearTimeout(watchdog);

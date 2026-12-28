@@ -41,6 +41,8 @@ const SUITES = {
     env: { TTL_S: '8', RENEW_S: '3' },
     server: { JWT_TTL: '8s', JWT_RENEW_AFTER: '3s' },
   },
+  // Boots its own servers against a fake iptv-org (outages, bad publications, dead segments).
+  resilience: { file: 'resilience-test.mjs', local: true },
   // The search engine alone: a pure module, no server.
   search: { file: 'search-test.mjs', local: true },
   notable: { file: 'notable-test.mjs', local: true },

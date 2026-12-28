@@ -199,7 +199,8 @@ export function MultiView() {
                 <div
                   className={clsx(
                     'absolute right-2 top-2 flex items-center gap-1.5 transition-opacity duration-d1',
-                    tv ? 'opacity-0 group-focus-within:opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                    tv ? 'opacity-0 group-focus-within:opacity-100' : // A finger cannot hover: the button stays in sight there, never an invisible one under a tap.
+                      'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
                   )}
                 >
                   <button

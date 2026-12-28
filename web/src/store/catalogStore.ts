@@ -76,9 +76,26 @@ let loadRetryCount = 0;
 // used to hold them all, and the results of the last word waited seconds behind them.
 let loadAbort: AbortController | null = null;
 let checkAbort: AbortController | null = null;
+let moreRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let moreRetryCount = 0;
+let metaAt = 0; // when the facets and the status line were last read
+// End the running round of checks. What it had not answered is "not checked yet" again, at
+// once: left as "checking", the next round skipped those channels and nobody asked again.
+function endChecks() {
+  checkAbort?.abort();
+  checkAbort = null;
+  const { health } = useCatalog.getState();
+  const cut = Object.keys(health).filter((u) => health[u] === 'checking');
+  if (!cut.length) return;
+  const h = { ...health };
+  for (const u of cut) h[u] = 'unknown';
+  useCatalog.setState({ health: h });
+}
 function cancelLoadRetry() {
   if (loadRetryTimer) clearTimeout(loadRetryTimer);
   loadRetryTimer = null;
+  if (moreRetryTimer) clearTimeout(moreRetryTimer);
+  moreRetryTimer = null;
 }
 
 const DEFAULT_FILTERS: Filters = {
@@ -108,6 +125,8 @@ interface CatalogState {
   closeMatch: boolean;
   loading: boolean;
   loadingMore: boolean;
+  /** The next page did not come (retried on its own, slower and slower). */
+  moreError: boolean;
   /** Localized message when the channel grid failed to load (null = fine). Render it with a Retry action. */
   error: string | null;
   /** The facets (/catalog/meta) failed to load. */
@@ -187,6 +206,7 @@ export const useCatalog = create<CatalogState>((set, get) => ({
   closeMatch: false,
   loading: false,
   loadingMore: false,
+  moreError: false,
   error: null,
   metaError: false,
 
@@ -203,6 +223,7 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     try {
       const meta = await api.get<CatalogMeta>('/catalog/meta');
       metaRetryCount = 0;
+      metaAt = Date.now();
       set({ meta, metaError: false });
     } catch {
       set({ metaError: true });
@@ -243,7 +264,9 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     set({ gen });
     cancelLoadRetry();
     loadAbort?.abort();
-    checkAbort?.abort(); // they are for the list being replaced
+    endChecks(); // they are for the list being replaced
+    moreRetryCount = 0;
+    set({ moreError: false });
     if (filters.favoritesOnly) {
       // Served entirely from local favorites.
       set({ channels: get().favorites, page: 1, pages: 1, total: get().favorites.length, closeMatch: false, loading: false, error: null });
@@ -273,7 +296,9 @@ export const useCatalog = create<CatalogState>((set, get) => ({
   loadMore: async () => {
     const { filters, page, pages, loadingMore, channels, gen } = get();
     if (filters.favoritesOnly || loadingMore || page >= pages) return;
-    set({ loadingMore: true });
+    if (moreRetryTimer) clearTimeout(moreRetryTimer);
+    moreRetryTimer = null;
+    set({ loadingMore: true, moreError: false });
     try {
       const data = await api.get<ChannelPage>(`/catalog/channels?${buildQuery(filters, page + 1)}`);
       // Drop if filters changed (generation bumped) while this page was in flight.
@@ -281,10 +306,19 @@ export const useCatalog = create<CatalogState>((set, get) => ({
         set({ loadingMore: false });
         return;
       }
+      moreRetryCount = 0;
       seedHealth(set, get, data.items);
       set({ channels: [...channels, ...data.items], page: data.page, loadingMore: false });
     } catch {
-      set({ loadingMore: false });
+      if (get().gen !== gen) return set({ loadingMore: false });
+      set({ loadingMore: false, moreError: true });
+      // The end of the list is still in view: without a pause this asked 60 times a second.
+      const delay = RETRY_DELAYS_MS[Math.min(moreRetryCount, RETRY_DELAYS_MS.length - 1)];
+      moreRetryCount++;
+      moreRetryTimer = setTimeout(() => {
+        moreRetryTimer = null;
+        if (get().gen === gen && get().moreError) get().loadMore();
+      }, delay);
     }
   },
 
@@ -328,11 +362,11 @@ export const useCatalog = create<CatalogState>((set, get) => ({
   clearSearchHistory: () => { set({ searchHistory: [] }); saveLS(LS_SEARCHES, []); },
 
   checkHealth: async (channels, force = false) => {
-    const { health } = get();
     // Skip locked channels (no URL): nothing to probe.
-    const toCheck = channels.filter((c) => c.url && (force || !health[c.url] || health[c.url] === 'unknown'));
-    if (!toCheck.length) return;
-    checkAbort?.abort();
+    const due = () => channels.filter((c) => c.url && (force || !get().health[c.url] || get().health[c.url] === 'unknown'));
+    if (!due().length) return;
+    endChecks();
+    const toCheck = due(); // with those the round just ended had not answered
     const { signal } = (checkAbort = new AbortController());
     const pending = { ...get().health };
     toCheck.forEach((c) => (pending[c.url] = 'checking'));
@@ -342,7 +376,7 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     for (let i = 0; i < toCheck.length; i += 40) {
       const batch = toCheck.slice(i, i + 40);
       try {
-        const { results } = await api.post<{ results: { id: string; online: boolean; ms: number }[] }>(
+        const { results } = await api.post<{ results: { id: string; online: boolean | null; ms: number }[] }>(
           '/catalog/check',
           { items: batch.map((c) => ({ id: c.url, url: c.url, ua: c.userAgent, ref: c.referrer })), force },
           signal
@@ -350,16 +384,15 @@ export const useCatalog = create<CatalogState>((set, get) => ({
         const h = { ...get().health };
         const lat = { ...get().latency };
         results.forEach((r) => {
-          h[r.id] = r.online ? 'online' : 'offline';
+          h[r.id] = r.online === null ? 'unknown' : r.online ? 'online' : 'offline'; // null = our server could not look
           lat[r.id] = r.ms;
         });
         set({ health: h, latency: lat });
       } catch {
+        if (signal.aborted) return; // superseded: endChecks() handed the rest back
         const h = { ...get().health };
-        // Superseded: hand back everything not checked yet (a later list checks it again).
-        (signal.aborted ? toCheck.slice(i) : batch).forEach((c) => { if (h[c.url] === 'checking') h[c.url] = 'unknown'; });
+        batch.forEach((c) => { if (h[c.url] === 'checking') h[c.url] = 'unknown'; });
         set({ health: h });
-        if (signal.aborted) return;
       }
     }
   },
@@ -435,5 +468,22 @@ export function applyClientFilters(channels: Channel[], filters: Filters, health
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {
     if (useCatalog.getState().metaError) useCatalog.getState().loadMeta();
+    if (useCatalog.getState().moreError) useCatalog.getState().loadMore();
   });
+  // Another tab added a favorite or played a channel: follow it. Each tab wrote its own old
+  // copy over the other's, and the last one to click won.
+  window.addEventListener('storage', (e) => {
+    if (e.key === LS_FAV) {
+      useCatalog.setState({ favorites: loadChannelsLS(LS_FAV) });
+      if (useCatalog.getState().filters.favoritesOnly) useCatalog.getState().loadChannels();
+    } else if (e.key === LS_RECENT) useCatalog.setState({ recents: loadChannelsLS(LS_RECENT) });
+  });
+  // A TV left on: the status line and the filter counts follow the server's list (it used to
+  // say "list is old" for ever, about a list the server had renewed long before).
+  const META_MAX_MS = 30 * 60_000;
+  const freshen = () => {
+    if (document.visibilityState === 'visible' && metaAt && Date.now() - metaAt > META_MAX_MS) useCatalog.getState().loadMeta();
+  };
+  setInterval(freshen, 5 * 60_000);
+  document.addEventListener('visibilitychange', freshen);
 }

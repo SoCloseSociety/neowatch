@@ -117,6 +117,8 @@ const capped = (p) => {
     .finally(() => clearTimeout(t));
 };
 
+const isLocalFailure = (e) => ['EAI_AGAIN', 'ENETDOWN'].includes(e?.code || e?.cause?.code);
+
 async function probe(url, ua, ref, deep = false) {
   const headers = { 'User-Agent': ua || 'Mozilla/5.0 (NEOWATCH)' };
   if (ref) headers['Referer'] = ref;
@@ -126,6 +128,7 @@ async function probe(url, ua, ref, deep = false) {
     const r = await capped(deep ? deepProbe(url, headers, allowPrivate) : shallowProbe(url, headers, allowPrivate));
     return { online: r.online, status: r.status, ms: Math.round(performance.now() - t0), checkedAt: Date.now(), deep };
   } catch (e) {
+    if (isLocalFailure(e)) return null; // our own resolver or network: says nothing about the stream
     return { online: false, status: String(e?.name === 'AbortError' ? 'timeout' : 'error'), ms: Math.round(performance.now() - t0), checkedAt: Date.now(), deep };
   }
 }
@@ -135,7 +138,11 @@ async function checkOne({ url, ua, ref }, force = false, deep = false) {
   const cached = cache.get(url);
   // Reuse fresh cache; never let a shallow re-check overwrite a fresh deep verdict.
   if (!force && cached && Date.now() - cached.checkedAt < TTL_MS && (cached.deep || !deep)) return cached;
-  const result = await probe(url, ua, ref, deep);
+  // "The segments do not download" is only overturned by a probe that downloads one: a
+  // manifest that answers 200 must not turn a dead channel green again for everyone.
+  const provenDead = cached?.deep && cached.online === false && fresh(cached);
+  const result = await probe(url, ua, ref, deep || !!provenDead);
+  if (!result) return cached || { online: null, status: 'local', ms: 0, checkedAt: 0 };
   cache.set(url, result);
   return result;
 }
@@ -231,7 +238,9 @@ export async function runSweep(force = false, deep = false) {
       const priority = (t) => {
         const c = cache.get(t.url);
         if (!c) return 0;                                   // never checked -> first
-        if (Date.now() - c.checkedAt > SWEEP_TTL) return 1; // stale -> next
+        // Half an interval: whatever the previous pass checked is due again. (A full one
+        // skipped it by minutes, so each stream was probed every second pass only.)
+        if (Date.now() - c.checkedAt > SWEEP_TTL / 2) return 1;
         if (deep && !c.deep) return 2;                      // shallow-only, deep pass upgrades it
         return 3;                                           // fresh + deep-enough -> skip
       };
