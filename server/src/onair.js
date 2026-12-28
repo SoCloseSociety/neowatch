@@ -177,6 +177,13 @@ export function isEmptyTitle(title, channel = '') {
 }
 
 /** "Roma - Juventus", "Lakers vs Celtics": a fixture, shown before magazines. */
+// Never put forward on a family screen (28/12/2026: "Sex Therapy" stood among the first four of Home).
+// Whole words only ("Middlesex", "La Sexta" are fine). The channel and its guide keep the programme.
+const ADULT = /\b(?:sex|sexe|sexo|sesso|seks|sexy|sexual\w*|sexuel\w*|sexuell\w*|porn\w*|erot\w*|playboy|xxx|striptease|strip club|escort girls?)\b/;
+export function isAdultTitle(title, category = '') {
+  return ADULT.test(fold(title)) || /\b(?:adults?|adulte|erot\w*|porn\w*)\b/.test(fold(category));
+}
+
 export function isFixture(title) {
   const s = cleanTitle(title);
   if (/\s(?:vs?\.?|@|contre|contro)\s/i.test(s)) return true;

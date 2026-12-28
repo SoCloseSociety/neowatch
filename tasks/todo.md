@@ -74,7 +74,7 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 ### Deploy (owner go-ahead required)
 - [ ] `bash scripts/deploy.sh` after all lots are green; tell sentinelhouse-c3 when live.
 
-## Review (28/12/2026 -- known channels, on air now, stability) -- on `feat/home-known-channels`, NOT deployed
+## Review (28/12/2026 -- known channels, on air now, stability) -- DEPLOYED
 
 - [x] Home: the channels people know first, one entry per name.
 - [x] Guide: channels with a guide 201 -> 997; on air now / coming up by theme and by sport; trends name their source.
@@ -82,8 +82,9 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [x] 19 defects from two audits, each with a test (`resilience` 9/9 vs 1/9 before, `web-behaviour` 18/18 vs 2/18 before).
 - [x] Proof: 13 server suites, e2e 15/15, design measured on desktop / phone / TV (the only flag was the subtitles of a
       stream, now excluded by `verify-design.mjs`).
-- [ ] Deploy (owner go-ahead), BEFORE the Sentinel TV app `lot/neowatch-app` that reads `/api/epg/onair` and `/api/epg/trends`
-      (without them the app falls back to the followed channels).
+- [x] Deployed 28/12/2026 (0d33372, owner go-ahead); guide collected: 857 channels, 41 398 programmes; the Sentinel TV app
+      is on both houses (6afea81d). The collector was too heavy for the VPS and now streams the two big files (c410117).
+- [ ] Next deploy: adult titles kept out of the recommended rows (`isAdultTitle`).
 
 ## Backlog / Next
 

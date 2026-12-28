@@ -7,7 +7,7 @@ import { isNotable } from './notable.js';
 import { getHealth } from './health.js';
 import { headlines, crossNews } from './headlines.js';
 import { fold } from './search.js';
-import { THEMES, DISCIPLINES, disciplineLabel, disciplineOf, themeOf, stateOf, cleanTitle, isEmptyTitle, isFixture } from './onair.js';
+import { THEMES, DISCIPLINES, disciplineLabel, disciplineOf, themeOf, stateOf, cleanTitle, isEmptyTitle, isAdultTitle, isFixture } from './onair.js';
 
 // GET /api/epg/onair   what is on now and shortly, by theme and by sport
 // GET /api/epg/trends  what the guide and today's headlines have in common
@@ -27,6 +27,7 @@ function entryOf(it, p, now, repeated) {
   if (isEmptyTitle(title, it.name)) return null;
   const theme = themeOf({ title, category: p.cat, channelCategories: it.categories || [] });
   if (!theme) return null;
+  if (theme !== 'news' && isAdultTitle(title, p.cat)) return null; // a news story may name the subject
   const discipline = theme === 'sports' ? disciplineOf({ title, desc: p.desc, category: p.cat, channel: it.name }) : null;
   const state = stateOf({ title: p.title, desc: p.desc, start: p.start, now, theme, channel: it.name, seenBefore: theme === 'sports' && repeated(p) });
   // The state already says it: "Live: Roma - Juventus" reads "Roma - Juventus".

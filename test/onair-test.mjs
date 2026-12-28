@@ -1,7 +1,7 @@
 // "On air now" and "In the news": what a guide programme is, and what may be recommended.
 // Pure modules (server/src/onair.js, freecheck.js, headlines.js), no server, no network.
 //   node test/onair-test.mjs
-import { themeOf, disciplineOf, stateOf, cleanTitle, isEmptyTitle, isFixture, DISCIPLINES, disciplineLabel } from '../server/src/onair.js';
+import { themeOf, disciplineOf, stateOf, cleanTitle, isEmptyTitle, isAdultTitle, isFixture, DISCIPLINES, disciplineLabel } from '../server/src/onair.js';
 import { isFreeBroadcast, isPayBrand } from '../server/src/freecheck.js';
 import { parseFeed, namesOf, crossNews } from '../server/src/headlines.js';
 
@@ -59,6 +59,11 @@ is(ch('Rai Sport', 'RaiSport.it', 'http://omxx.net/a.m3u8') || ch('TF1', 'TF1.fr
 is(ch('Unknown Sport', 'UnknownSport.xx', 'https://cdn.example.com/a.m3u8') || ch('X', '', '') || isFreeBroadcast(null), false, 'not established = not recommended');
 is(['beIN SPORTS XTRA', 'L\'Equipe', 'France 2', 'Canal 26', 'Skyline', 'ESPN8: The Ocho', 'Match! TV'].filter(isPayBrand), [], 'names close to a pay brand are not pay TV');
 is(['beIN Sports 1', 'Canal+ Sport', 'Sky Sport F1', 'Eurosport 1', 'ESPN 2', 'Match! Premier', 'HBO'].filter((n) => !isPayBrand(n)), [], 'pay brands are recognised');
+
+// A family screen
+is(['Sex Therapy', 'Sex and the City', 'Emmanuelle - film érotique', 'Секс по дружбе', 'Porno Valley', 'SEXY Beach'].filter((t) => !isAdultTitle(t)), [], 'adult titles are never put forward');
+is(['Middlesex v Essex', 'La Sexta Noticias', 'Essex Girls', 'Sexta-feira', 'Eros Ramazzotti Live', 'Sextuplets', 'Hardcore Pawn'].filter((t) => isAdultTitle(t)), [], 'names that only look like it stay');
+is(isAdultTitle('Late show', 'Adult'), true, 'the category of the guide counts');
 
 // Headlines
 const item = (t, d) => `<item><title><![CDATA[${t}]]></title><link>https://n.example/1</link><pubDate>${new Date(d).toUTCString()}</pubDate></item>`;
