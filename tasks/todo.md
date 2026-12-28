@@ -95,7 +95,8 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [x] Boot order: the saved health verdicts are read before the server listens (a dead channel turned green after a restart),
       and the first health pass waits for the custom lists (found by a test that failed one time in three).
 - [ ] Watch the nightly guide collection (04:12 UTC) with the streaming reader.
-- [ ] `main` = what is live.
+- [x] Deployed 28/12/2026 04:25Z (8434f0d, owner go-ahead); e2e on production 15/15.
+- [x] `main` = what is live.
 
 ## Backlog / Next
 
