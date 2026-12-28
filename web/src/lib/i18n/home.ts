@@ -34,6 +34,18 @@ export const home = {
   'rail.documentary': { en: 'Documentaries', fr: 'Documentaires', ru: 'Документальные' },
   'rail.entertainment': { en: 'Entertainment', fr: 'Divertissement', ru: 'Развлечения' },
   'rail.general': { en: 'Well-known channels', fr: 'Grandes chaînes', ru: 'Известные каналы' },
+  // On air now, by theme and by sport (OnAir.tsx)
+  'onair.now': { en: 'On air now', fr: 'À l’antenne maintenant', ru: 'Идёт сейчас' },
+  'onair.soon': { en: 'Coming up', fr: 'Tout à l’heure', ru: 'Скоро в эфире' },
+  'onair.until': { en: 'until {time}', fr: 'jusqu’à {time}', ru: 'до {time}' },
+  'onair.news': { en: 'In the news', fr: 'Dans l’actualité', ru: 'В новостях' },
+  'onair.newsFrom': { en: 'headlines from {source}', fr: 'titres de {source}', ru: 'по заголовкам {source}' },
+  'onair.guide': { en: 'On several channels', fr: 'Sur plusieurs chaînes', ru: 'На нескольких каналах' },
+  'onair.guideFrom': { en: 'from the TV guide', fr: 'd’après le programme TV', ru: 'по программе передач' },
+  'onair.allSports': { en: 'All sports', fr: 'Tous les sports', ru: 'Все виды спорта' },
+  'onair.channels': { en: 'All channels', fr: 'Toutes les chaînes', ru: 'Все каналы' },
+  'onair.chooseSport': { en: 'Choose a sport', fr: 'Choisir un sport', ru: 'Выберите спорт' },
+  'pill.replay': { en: 'REPLAY', fr: 'REDIFFUSION', ru: 'ПОВТОР' },
   // Grid states (spec 2.9)
   'grid.error': { en: 'Channels are unavailable right now.', fr: 'Les chaînes sont indisponibles pour le moment.', ru: 'Каналы сейчас недоступны.' },
   'grid.noMatchBody': { en: 'Try another word or fewer filters.', fr: 'Essayez un autre mot ou moins de filtres.', ru: 'Попробуйте другое слово или меньше фильтров.' },

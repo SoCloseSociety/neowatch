@@ -23,12 +23,14 @@ const LANGS = ['en', 'fr', 'ru'];
 let built = null; // { at, stamp, now: [], soon: [], cover }
 
 function entryOf(it, p, now, repeated) {
-  const title = cleanTitle(p.title);
+  let title = cleanTitle(p.title);
   if (isEmptyTitle(title, it.name)) return null;
   const theme = themeOf({ title, category: p.cat, channelCategories: it.categories || [] });
   if (!theme) return null;
   const discipline = theme === 'sports' ? disciplineOf({ title, desc: p.desc, category: p.cat, channel: it.name }) : null;
   const state = stateOf({ title: p.title, desc: p.desc, start: p.start, now, theme, channel: it.name, seenBefore: theme === 'sports' && repeated(p) });
+  // The state already says it: "Live: Roma - Juventus" reads "Roma - Juventus".
+  if (state === 'live') title = title.replace(/^\s*(?:live|direct|en direct|diretta|en vivo)\s*[:|–-]\s*(?=\S)/i, '');
   return { it, title, start: p.start, stop: p.stop || null, theme, discipline, state, fixture: theme === 'sports' && isFixture(title) };
 }
 

@@ -16,6 +16,7 @@ import { Rail, ROW_MAX } from './Rail';
 import { countryLabel, languageLabel, monogram, qualityLabel, type PlayFn } from './ChannelCard';
 import { AmbianceImg, BrandMark, Button, CardSkeleton, EmptyState, LivePill, LogoImg, Meta } from './ui';
 import { insideTvShell } from './Install';
+import { HomeOnAir } from './OnAir';
 import { PromoStrip } from './PromoStrip';
 import { useOnline } from './TopBar';
 import { ambianceOf, progressOf } from '@/lib/ambiance';
@@ -360,6 +361,7 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
       ) : (
         <>
           {featured.length > 0 && <Rail title={t('home.liveNow')} meta={liveNowMeta} channels={featured} onPlay={play} wide epg={epg} />}
+          <HomeOnAir onPlay={play} />
           {recents.length > 0 && <Rail title={t('home.resume')} meta={[t.n('count.channels', recents.length)]} channels={recents} onPlay={play} wide />}
           {favorites.length > 0 && (
             <Rail

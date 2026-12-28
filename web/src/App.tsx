@@ -7,6 +7,7 @@ import { Dock } from './components/Dock';
 import { PromoStrip } from './components/PromoStrip';
 import { FilterBar } from './components/FilterBar';
 import { ChannelGrid } from './components/ChannelGrid';
+import { ThemeOnAir } from './components/OnAir';
 import { Home } from './components/Home';
 import { Install } from './components/Install';
 import { Settings } from './components/Settings';
@@ -223,6 +224,7 @@ function Browse() {
           <>
             <FilterBar />
             <ProgramSearch />
+            <ThemeOnAir onPlay={onPlay} />
             <ChannelGrid onPlay={onPlay} />
           </>
         )}

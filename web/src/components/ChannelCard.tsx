@@ -7,9 +7,10 @@ import { categoryLabel } from '@/lib/format';
 import { LOCALES, fmtTime, useT, type Lang } from '@/lib/i18n';
 import { useUI } from '@/store/uiStore';
 import type { PlayOptions } from '@/store/playerStore';
-import { HealthPill, Pill } from './ui';
+import { HealthPill, LivePill, Pill } from './ui';
 import { imgSrc } from '@/lib/img';
 import { progressOf } from '@/lib/ambiance';
+import { toneOf } from '@/lib/logoTone';
 
 // One card = one button = one action (spec 2.4): click, OK, Enter and Space all
 // play (a locked custom-playlist channel opens Pricing). No inner controls: the
@@ -42,6 +43,8 @@ interface Props {
   inRow?: boolean;
   wide?: boolean;
   className?: string;
+  /** "On air now" rows: the card is about this programme, the channel is its second line. */
+  show?: { title: string; start: number; stop: number | null; state: 'live' | 'air' | 'replay'; note?: string | null };
 }
 
 /** "1080p" -> "FHD" (quality meta; the raw value is data). */
@@ -108,20 +111,22 @@ export function languageLabel(ch: Pick<Channel, 'languages' | 'languageNames'>, 
 
 export const isGeo = (ch: Channel) => /geo-?block/i.test(ch.label || '');
 
-export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPlay, queue, now, next, inRow, wide, className }: Props) {
+export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPlay, queue, now, next, inRow, wide, className, show }: Props) {
   const t = useT();
   const setPricing = useUI((s) => s.setPricing);
   const openDetails = useUI((s) => s.openDetails);
   const [imgFailed, setImgFailed] = useState(false);
+  const [lightPlate, setLightPlate] = useState(false);
   const locked = !!ch.locked;
   const offline = !locked && health === 'offline';
   const cat = ch.categories.find((c) => c !== 'undefined');
   const q = qualityLabel(ch.quality);
   const country = countryLabel(ch, t.lang);
-  const legend = next ? t('card.nextAt', { time: fmtTime(next.start), title: next.title }) : null;
+  const legend = show ? show.note || null : next ? t('card.nextAt', { time: fmtTime(next.start), title: next.title }) : null;
 
   const activate = () => (locked ? setPricing(true) : onPlay(ch, { queue, originKey: ch.url }));
-  const progress = progressOf(now);
+  const upcoming = !!show && show.start > Date.now();
+  const progress = upcoming ? null : progressOf(show ?? now);
 
   return (
     <button
@@ -145,8 +150,8 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
         className
       )}
     >
-      {/* 16:9 plate: the logo centred on --plaque (dark in both styles), or a monogram */}
-      <span className="card-surface flex w-full items-center justify-center bg-[var(--plaque)] pb-2 pt-[calc(var(--pastille-h)_+_10px)]">
+      {/* 16:9 plate: the logo centred on --plaque (dark in both styles; light for a dark logo, lib/logoTone), or a monogram */}
+      <span className={clsx('card-surface flex w-full items-center justify-center pb-2 pt-[calc(var(--pastille-h)_+_10px)]', lightPlate ? 'bg-[var(--plaque-claire)]' : 'bg-[var(--plaque)]')}>
         {ch.logo && !imgFailed ? (
           <img
             src={imgSrc(ch.logo, 320)}
@@ -156,6 +161,7 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
+            onLoad={(e) => setLightPlate(toneOf(e.currentTarget))}
             onError={() => setImgFailed(true)}
             className="h-auto max-h-[78%] w-auto max-w-[72%] object-contain"
           />
@@ -182,8 +188,8 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
         </span>
         {/* Programme progress (guide known): a hairline at the plate's foot. */}
         {progress != null && (
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-[rgba(242,246,248,.18)]">
-            <span className="block h-full bg-[var(--encre-image)]" style={{ width: `${progress}%` }} />
+          <span aria-hidden="true" className={clsx('absolute inset-x-0 bottom-0 h-[3px]', lightPlate ? 'bg-[rgba(5,7,10,.16)]' : 'bg-[rgba(242,246,248,.18)]')}>
+            <span className={clsx('block h-full', lightPlate ? 'bg-[var(--fond-image)]' : 'bg-[var(--encre-image)]')} style={{ width: `${progress}%` }} />
           </span>
         )}
         {/* Fine pointer: an info glyph opens the details sheet (mouse only, see top). */}
@@ -208,7 +214,11 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
               <span aria-hidden="true">✦</span>
               {t('pill.premium')}
             </Pill>
-          ) : (
+          ) : show?.state === 'live' && !upcoming ? (
+            <LivePill />
+          ) : show?.state === 'replay' ? (
+            <Pill>{t('pill.replay')}</Pill>
+          ) : show ? null : (
             <HealthPill status={health} geo={isGeo(ch)} />
           )}
         </span>
@@ -217,10 +227,17 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
       {/* Name, then one subtitle line: EPG now, else country · category (· quality) */}
       <span className="flex min-w-0 flex-col gap-0.5 px-0.5 pb-1 pt-2.5">
         <span translate="no" className="truncate text-carte font-semibold text-ink [:root[data-tv]_&]:line-clamp-2 [:root[data-tv]_&]:whitespace-normal">
-          {ch.name}
+          {show ? show.title : ch.name}
         </span>
         <span className="flex min-w-0 items-baseline gap-1.5 text-sous text-ink-2">
-          {now ? (
+          {show ? (
+            <>
+              <span className="shrink-0 font-mono text-meta text-ink-3">
+                {upcoming || !show.stop ? fmtTime(show.start) : t('onair.until', { time: fmtTime(show.stop) })}
+              </span>
+              <span translate="no" className="truncate">{ch.name}</span>
+            </>
+          ) : now ? (
             <>
               <span className="shrink-0 font-mono text-meta text-ink-3">{fmtTime(now.start)}</span>
               <span translate="no" className="truncate">{now.title}</span>

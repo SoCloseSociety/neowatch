@@ -52,6 +52,7 @@
   /* Logo plates (cards, guide, radios, channel page). Channel logos are drawn for
      dark screens (many are white on transparent): the plate stays dark in Doux too. */
   --plaque: var(--bg-3);
+  --plaque-claire: #dfe5ea;
   --plaque-mini: var(--surface-mini);
   --plaque-encre: rgb(var(--ink-2));
   --plaque-encre-3: rgb(var(--ink-3));

@@ -282,7 +282,7 @@ const upstream = createServer((q, s) => {
       if (!of(sport).length && !(await req('/api/catalog/channels?q=supertennis')).data?.total) skipped('on air sections', 'SuperTennis is not in this catalogue');
       else {
         const tennis = of(sport).find((e) => e.discipline === 'tennis');
-        check('a sport programme on air: sport, French label, live said by the guide', tennis?.state === 'live' && tennis?.disciplineLabel === 'Tennis' && tennis?.theme === 'sports', JSON.stringify(tennis)?.slice(0, 200));
+        check('a sport programme on air: sport, French label, live said by the guide', tennis?.state === 'live' && tennis?.disciplineLabel === 'Tennis' && tennis?.theme === "sports" && tennis?.title === `Zzonair ${RUN}`, JSON.stringify(tennis)?.slice(0, 200));
         check('its channel is a full catalogue channel (id, name, playable)', !!tennis?.channel?.id && !!tennis?.channel?.name && !!tennis?.channel?.url);
         check('the same title shown earlier on the channel is a rerun', of(sport).find((e) => e.discipline === 'motor')?.state === 'replay');
         check('pay TV is never put forward', !of(sport).some((e) => e.title.includes('paytv')));
