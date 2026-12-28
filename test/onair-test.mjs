@@ -19,7 +19,7 @@ for (const [category, want, own] of [
   ['Sport/Calcio', 'sports'], ['Sport', 'sports'], ['Cinéma', 'movies'], ['Film/Commedia', 'movies'], ['Série TV', 'series'], ['Intrattenimento/Fiction', 'series'],
   ['Jeunesse', 'kids'], ['Ragazzi e Musica/Cartoni Animati', 'kids'], ['Ragazzi e Musica/Musica', 'music'], ['Mondo e Tendenze/Documentario', 'documentary'], ['Informazione/Notiziario', 'news'],
   ['Mondo e Tendenze/Cucina', null, ['movies']], ['Intrattenimento/Quiz', null, ['general']], ['Informazione/Sport', null, ['news']], ['Informazione/Sport', 'sports', ['sports']],
-  ['', 'sports', ['sports']], ['Autre', 'news', ['news']], ['', null, ['news', 'sports']], ['', null, ['general']], ['Divertissement', null, ['kids']], ['', 'kids', ['kids']], ['', null, []],
+  ['News & Information', null, ['series']], ['News & Information', 'news', ['news']], ['', 'sports', ['sports']], ['Autre', 'news', ['news']], ['', null, ['news', 'sports']], ['', null, ['general']], ['Divertissement', null, ['kids']], ['', 'kids', ['kids']], ['', null, []],
 ]) is(themeOf({ title: 'X', category, channelCategories: own || [] }), want, `theme "${category}" on [${own || ''}]`);
 
 // Sports, in the languages of the guides

@@ -116,6 +116,8 @@ export function themeOf({ title = '', category = '', channelCategories = [] }) {
       // Sky Italia files whole news channels under "Informazione/Sport": the title is then
       // often just "News". Trust it only on a sport channel.
       if (theme === 'sports' && /^informazione/.test(cat) && !own.includes('sports')) return null;
+      // Pluto TV files gold digging and the like under "News & Information".
+      if (theme === 'news' && /^news information/.test(cat) && !own.includes('news')) return null;
       return theme;
     }
   }
