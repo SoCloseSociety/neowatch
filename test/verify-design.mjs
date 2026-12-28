@@ -183,7 +183,7 @@ try {
   console.error('Playwright not found (npm i -D playwright at the repo root).');
   process.exit(2);
 }
-const STREAM_URL = /\.(m3u8?|ts|m4s|aac|mp4|mpd|mp3)(\?|$)/i;
+const STREAM_URL = /\.(m3u8?|ts|m4s|aac|mp4|mpd|mp3|vtt|webvtt)(\?|$)/i;
 const SYSTEM_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 async function launch() {
   if (process.env.CHROME) return chromium.launch({ executablePath: process.env.CHROME });
