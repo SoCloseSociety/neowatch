@@ -49,6 +49,7 @@ export const disciplineLabel = (id, lang) => LABELS[id]?.[LANG_AT[lang] ?? 0] ||
 // ones come before the wide ones ("american football" before "football").
 const SPORT_WORDS = [
   [null, /\bstrongman\b/], // "Strongman Champions League" is no football
+  ['poker', /\b(poker|pokergo|wpt)\b|покер/], // before motorsport: "WPT Grand Prix de Paris"
   ['americanfootball', /\b(nfl|super bowl|american football|football americain|college football|cfl|pac 12|acc digital|big ten)\b/],
   ['rugby', /\b(rugby|top 14|six nations|sei nazioni|tournoi des 6 nations|pro d2|nrl)\b|регби/],
   ['handball', /\b(handball|hand ball|handbold|handboll|ehf|pallamano|balonmano)\b|гандбол/],
@@ -66,9 +67,8 @@ const SPORT_WORDS = [
   ['athletics', /\b(athletisme|athletics|atletica|atletismo|marathon|track and field|diamond league)\b|атлетик/],
   ['swimming', /\b(natation|swimming|nuoto|natacion|water polo|pallanuoto|diving)\b|плавание/],
   ['equestrian', /\b(equitation|equestrian|equestri|equidia|hippisme|hippique|horse racing|horse tv|jumping international|fei|polo show|chio|quinte|galoppo|trotto|ippica|rodeo|pbr|bull riding|equtv)\b|конный/],
-  ['sailing', /\b(voile|vela|sailing|regate|regata|vendee globe|america s cup|nautical)\b|парус/],
+  ['sailing', /\b(voile|vela|sailing|sailgp|regate|regata|vendee globe|america s cup|nautical)\b|парус/],
   ['cue', /\b(snooker|billard|billiard|billiards|biliardo|9 ball|kozoom)\b|бильярд/],
-  ['poker', /\b(poker|pokergo|wpt)\b|покер/],
   ['extreme', /\b(surf|surfing|skate|skateboard|x games|freeride|extreme sports?|red bull (?!racing|salzburg|leipzig)|parkour|climbing|escalade|fuel tv)\b|экстрим/],
   ['football', /\b(football|foot|futbol|calcio|soccer|fussball|ligue 1|ligue 2|ligue des champions|champions league|europa league|conference league|premier league|serie a|serie b|bundesliga|liga|laliga|copa america|coppa italia|coupe de france|fa cup|world cup|coupe du monde|mondiali|euro 20\d\d|can 20\d\d|mls|libertadores|golazo|fifa|uefa|solocalcio|futsal)\b|футбол/],
 ];
