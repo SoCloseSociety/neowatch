@@ -33,7 +33,7 @@ export const home = {
   'rail.music': { en: 'Music', fr: 'Musique', ru: 'Музыка' },
   'rail.documentary': { en: 'Documentaries', fr: 'Documentaires', ru: 'Документальные' },
   'rail.entertainment': { en: 'Entertainment', fr: 'Divertissement', ru: 'Развлечения' },
-  'rail.general': { en: 'Popular channels', fr: 'Chaînes populaires', ru: 'Популярные каналы' },
+  'rail.general': { en: 'Well-known channels', fr: 'Grandes chaînes', ru: 'Известные каналы' },
   // Grid states (spec 2.9)
   'grid.error': { en: 'Channels are unavailable right now.', fr: 'Les chaînes sont indisponibles pour le moment.', ru: 'Каналы сейчас недоступны.' },
   'grid.noMatchBody': { en: 'Try another word or fewer filters.', fr: 'Essayez un autre mot ou moins de filtres.', ru: 'Попробуйте другое слово или меньше фильтров.' },

@@ -10,7 +10,7 @@ are listed at the end.
 | `npm run typecheck` | web TypeScript | 10 s |
 | `npm run build` | typecheck + production build (`web/dist`) | 20 s |
 | `npm test` | every server suite below, on throwaway servers | 2 to 3 min |
-| `node test/run.mjs contract proxy` | a subset of suites (names: `contract integration proxy img account catalog hardening session search homecache`) | |
+| `node test/run.mjs contract proxy` | a subset of suites (names: `contract integration proxy img account catalog hardening session search notable homecache`) | |
 | `node test/verify-design.mjs --keys` | every `t('key')` used in `web/src` exists in EN, FR and RU (static) | 1 s |
 | `node test/verify-design.mjs <port> --pages ... --formats ... --measure --out DIR` | design rules in a real Chrome (12 px floor, one primary, contrast, focus ring, jargon, mixed languages...), one screenshot per page | 1 to 5 min |
 | `npm run test:e2e` | Playwright smoke: home, search, channel page, play, guide, filter URL, language (`BASE=` the server; default: the live site, GET only) | 1 min |
@@ -47,6 +47,7 @@ with Sentinel House `charte.css`) is local only: that file is not in this repo.
 | hardening | `test/hardening-test.mjs` | QA round 2: corrupt stores never saved over, a search that does not block the event loop, EPG caps that keep what airs now, a hung provider that does not stall source changes, races on the admin user store, long-lived caching of hashed assets | 34 |
 | session | `test/session-test.mjs` | sliding sessions: renewal, expiry, revocation (`tokenVersion`), demoted admin, password races (409), TV pairing, no-store, no 304 replay, HS256 pinned, no token on `/api/proxy`, boot warnings, no token in the server log | 88 |
 | search | `test/search-test.mjs` (no server) | the search engine (`server/src/search.js`): spacing, accents, punctuation, other names, Cyrillic, filler words, typos, country / language / category words in EN / FR / RU, ranking, hostile input, speed on 12 000 channels | 74 |
+| notable | `test/notable-test.mjs` (no server) | the editorial order of rows and lists (`server/src/notable.js`): known free channels first, never above a working one when down, no pay-TV, one entry per name | 10 |
 | homecache | `test/home-cache-test.mjs` (no server; Node 22.6+ runs the TypeScript source with `--experimental-strip-types`, skipped on an older Node) | the Home payload copy a cold open paints before `/api/catalog/home` answers (`web/src/lib/homeCache.ts`): nothing signed stored or read back, 12 h max age, one copy at a time per language and tier, a free viewer never reads a premium copy, corrupt or older-build entries refused, blocked or full storage never throws, the Home.tsx wiring (first render reads the copy, fresh payload saved only once the account is known, keyed by tier) | 33 |
 
 The catalog and account suites have other modes for one-off runs (each file's header explains

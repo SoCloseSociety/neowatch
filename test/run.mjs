@@ -43,6 +43,7 @@ const SUITES = {
   },
   // The search engine alone: a pure module, no server.
   search: { file: 'search-test.mjs', local: true },
+  notable: { file: 'notable-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
   homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };

@@ -18,6 +18,7 @@ import { radioRouter } from './radio.js';
 import { imgRouter } from './img.js';
 import { billingPublicRouter, billingUserRouter, billingAdminRouter, stripeWebhookHandler, checkoutAvailable } from './billing.js';
 import { rateLimit } from './ratelimit.js';
+import { isNotable, uniqueByName } from './notable.js';
 import {
   initAuth, authenticate, requireAdmin, requireUser, gateContent, isPremium, userFromToken,
   authRouter, adminRouter, prefsRouter, getStats, privateNoStore,
@@ -242,7 +243,7 @@ const HOME_RAILS = [
   { key: 'music', title: { en: 'Music', fr: 'Musique', ru: 'Музыка' }, icon: '🎵', q: { category: 'music' }, hero: 'music' },
   { key: 'documentary', title: { en: 'Documentaries', fr: 'Documentaires', ru: 'Документальные' }, icon: '🌍', q: { category: 'documentary' }, hero: 'documentary' },
   { key: 'entertainment', title: { en: 'Entertainment', fr: 'Divertissement', ru: 'Развлечения' }, icon: '✨', q: { category: 'entertainment' }, hero: 'entertainment' },
-  { key: 'general', title: { en: 'Popular channels', fr: 'Généralistes populaires', ru: 'Популярные каналы' }, icon: '📡', q: { category: 'general' }, hero: 'general' },
+  { key: 'general', title: { en: 'Well-known channels', fr: 'Grandes chaînes', ru: 'Известные каналы' }, icon: '📡', q: { category: 'general' }, hero: 'general' },
 ];
 const HOME_LANGS = ['en', 'fr', 'ru'];
 
@@ -274,7 +275,7 @@ function buildHomeRaw(lang) {
       // France ahead of the French channels for an English viewer.
       const sel = selectChannels({ ...r.q, page: 1, limit: HOME_POOL_LEN, langBoost: r.q.country ? '' : LANG3[lang] });
       // Send a COMPLETE Filters object so the client replaces (not merges) state.
-      return { key: r.key, title: r.title[lang], icon: r.icon, hero: r.hero || null, filter: { ...EMPTY_FILTER, ...r.q }, total: sel.total, raw: sel.items.slice(0, HOME_RAIL_LEN), pool: sel.items };
+      return { key: r.key, title: r.title[lang], icon: r.icon, hero: r.hero || null, filter: { ...EMPTY_FILTER, ...r.q }, total: sel.total, raw: uniqueByName(sel.items).slice(0, HOME_RAIL_LEN), pool: sel.items };
     })
     .filter((r) => r.raw.length);
 }
@@ -289,7 +290,7 @@ function pickSpotlight(rail, premiumOk, seen) {
     if (!it.logo || seen.has(it.url)) continue;
     const c = projectChannel(it, premiumOk);
     if (c.online !== true || c.locked || !c.url) continue;
-    const k = qualityRank(c.quality) + dayRotation(c.id);
+    const k = (isNotable(c.channelId) ? 4 : 0) + qualityRank(c.quality) + dayRotation(c.id);
     if (k > bestK) { best = c; bestK = k; }
   }
   return best;

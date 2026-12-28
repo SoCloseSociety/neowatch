@@ -191,6 +191,9 @@ async function liveChecks() {
   check('lang=fr rail titles in French', title(fr, 'uk') === 'Royaume-Uni' && title(fr, 'series') === 'Séries');
   check('lang=ru rail titles in Russian', title(ru, 'uk') === 'Великобритания');
   check('no lang -> English', title(def, 'uk') === 'United Kingdom', title(def, 'uk'));
+  const rowNames = (k) => (en.data?.rails?.find((x) => x.key === k)?.channels || []).map((c) => c.name);
+  check('known channels first, not A to Z (France row)', rowNames('fr').slice(0, 6).some((n) => /^(TF1|France 2|France 3|M6|France 24|BFM TV|arte)$/i.test(n)), rowNames('fr').slice(0, 6).join(', '));
+  check('no name twice in a row', (en.data?.rails || []).every((r) => new Set(r.channels.map((c) => c.name)).size === r.channels.length));
   const feat = en.data?.featured || [];
   check('spotlights present', feat.length > 0, `${feat.length}`);
   check('every spotlight is confirmed online', feat.every((c) => c.online === true), feat.map((c) => c.online).join(','));

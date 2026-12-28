@@ -1,3 +1,4 @@
+import { notableBoost } from './notable.js';
 import { copyFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from './config.js';
@@ -766,7 +767,11 @@ function orderChannels({ category, country, language, q, foot, hideOffline, sort
         .sort((a, b) => b.k - a.k || byName(a.x.name, b.x.name))
         .map((o) => o.x);
     } else {
-      list = [...list].sort((a, b) => base(b) - base(a) || byName(a.name, b.name));
+      // Browsing (no words typed): the channels people know come first, never plain A to Z.
+      list = list
+        .map((x) => ({ x, k: base(x) + notableBoost(x.channelId) }))
+        .sort((a, b) => b.k - a.k || byName(a.x.name, b.x.name))
+        .map((o) => o.x);
     }
   }
 
