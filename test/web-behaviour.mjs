@@ -217,6 +217,50 @@ const T = {
     check('and it survives a reload', await me(await page.evaluate(() => localStorage.getItem('neowatch.token') || '')) === 200);
     await ctx.close();
   },
+  async favoritesRoam() {
+    const J = { 'content-type': 'application/json' }, who = { email: `fav${Date.now()}@test.local`, password: 'secret123' };
+    const api = (path, method, token, body) => fetch(`${BASE}/api${path}`, { method, headers: { ...J, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) }).then((r) => r.json());
+    const tokens = [(await api('/auth/register', 'POST', null, who)).token, (await api('/auth/login', 'POST', null, who)).token];
+    const some = (await api('/catalog/channels?category=news&limit=5', 'GET')).items;
+    const film = 'https://archive.org/download/charlie_chaplin_film_fest/a.mp4';
+    const account = async () => (await api('/auth/me', 'GET', tokens[0])).user.favorites;
+    await api('/auth/favorites', 'PUT', tokens[0], { favorites: [some[0].url, some[1].url, film] });
+    const dev = await Promise.all(tokens.map((t) => open({ viewport: { width: 1280, height: 800 } }, (p) => p.addInitScript((k) => { if (!localStorage.getItem('neowatch.token')) localStorage.setItem('neowatch.token', k); }, t))));
+    const held = (d) => d.page.evaluate(() => JSON.parse(localStorage.getItem('neowatch.favorites') || '[]').map((c) => c.url).sort());
+    const load = async (d) => { await d.page.goto(`${BASE}/?cat=news`); await d.page.waitForSelector('[data-card]'); await sleep(2000); };
+    // the "my list" button of a channel page
+    const toggle = async (d, id, label) => { await d.page.goto(`${BASE}/chaine/${id}`); await d.page.getByRole('button', { name: label }).first().click({ timeout: 8000 }); await sleep(1500); };
+    for (const d of dev) await load(d);
+    const both = [await held(dev[0]), await held(dev[1])];
+    check('favorites come to a new device, films too', both.every((l) => l.length === 3 && l.includes(film)), both.map((l) => l.length));
+    await toggle(dev[0], some[0].id, 'In my list');
+    await load(dev[1]);
+    check('a favorite removed on one device leaves the other one', !(await held(dev[1])).includes(some[0].url), await held(dev[1]));
+    check('... and does not come back on the account', !(await account()).includes(some[0].url), await account());
+    // Device 2 stays open; device 1 adds one; then device 2 adds another: nobody loses anything.
+    await dev[1].page.goto(`${BASE}/chaine/${some[3].id}`);
+    await sleep(1500);
+    await toggle(dev[0], some[2].id, 'Add to my list');
+    await dev[1].page.getByRole('button', { name: 'Add to my list' }).first().click();
+    await sleep(1500);
+    const end = await account();
+    check('two devices adding at the same time: both are kept', [some[1], some[2], some[3]].every((c) => end.includes(c.url)) && end.includes(film), end);
+    for (const d of dev) await d.ctx.close();
+    // An address the catalog knows under another one is replaced; a hash shared with another channel is left alone.
+    const hash = (u) => { let h = 5381; for (const c of u) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+    const old = 'https://old.example/moved.m3u8', twin = 'https://twin.example/shared.m3u8';
+    await api('/auth/favorites', 'PUT', tokens[0], { favorites: [old, twin] });
+    const third = await open({ viewport: { width: 1280, height: 800 } }, async (p) => {
+      await p.addInitScript((k) => { if (!localStorage.getItem('neowatch.token')) localStorage.setItem('neowatch.token', k); }, tokens[0]);
+      for (const [u, id] of [[old, some[4].id], [twin, hash(twin)]]) await p.route(`**/api/catalog/channel/${hash(u)}*`, (r) => r.fulfill({ json: { ...some[4], id, canonicalId: id, ...(u === twin ? { url: 'https://wrong.example/x.m3u8', name: 'Wrong' } : {}) } }));
+    });
+    await load(third);
+    await sleep(1500);
+    const moved = await account();
+    check('a channel whose address changed is replaced on the account', moved.includes(some[4].url) && !moved.includes(old), moved);
+    check('a shared hash never swaps a favorite for another channel', moved.includes(twin) && !(await held(third)).some((u) => /wrong/.test(u)), await held(third));
+    await third.ctx.close();
+  },
 };
 const names = Object.keys(T).filter((n) => !only.length || only.includes(n));
 // Three at a time: side by side, without starving each other of the processor.

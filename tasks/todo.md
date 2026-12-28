@@ -108,7 +108,8 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [ ] Neo service token (BIZ-13): read-only `/api/neo/stats` + blocklist write behind `NEO_SERVICE_TOKEN` (server change).
 - [x] (28/12/2026) **"Sign out everywhere" button** (bump tokenVersion, hand a fresh token to this device) in the Account panel. Priority since v1.7: it is the only user-side way to kill a stolen token that keeps being used (sliding sessions removed the 30-day hard stop).
 - [ ] Optional absolute session cap (origin `iat` carried over on renewal, e.g. 1 year) -- owner's call.
-- [ ] Favorites roam reconstruction (server stores urls; needs by-url lookup to rebuild on a new device).
+- [x] (28/12/2026) Favorites on several devices: rebuilt on a new device (already there), and now merged against the last exchange
+      (`web/src/lib/favSync.ts`): a removal no longer comes back, two devices adding at once both keep theirs.
 
 ## Done (v1.7 -- sliding sessions: TVs and devices stay signed in)
 

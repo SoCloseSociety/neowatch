@@ -1,3 +1,4 @@
+import { mergeFavorites } from '@/lib/favSync';
 import { create } from 'zustand';
 import { api, getToken, claims } from '@/lib/api';
 import { freshChannel, stableChannel, stableId } from '@/lib/fresh';
@@ -34,13 +35,25 @@ const loadChannelsLS = (key: string): Channel[] => {
 };
 const saveChannelsLS = (key: string, list: Channel[]) => saveLS(key, list.map(stableChannel));
 
-// Favorites roaming (WEB-4). `accountId` is the account the favorites are synced
-// with; `remoteOnly` holds account favorites this device could not turn into a
-// channel yet (offline, removed from the catalog): they stay in every PUT, so a
-// toggle on this device never deletes them from the account.
+// Favorites roaming (WEB-4). `accountId` is the account the favorites are synced with.
+// An account favorite this device cannot turn into a channel (offline, removed from the
+// catalog) stays on the account: it never enters the base. `LS_FAV_BASE` = what this device and
+// the account both held at the last exchange (lib/favSync.ts).
+const LS_FAV_BASE = 'neowatch.favorites.base';
 let accountId: string | null = null;
-let remoteOnly = new Set<string>();
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function loadBase(): string[] | null {
+  // Without the list itself (cleared storage), its base would read as "all removed here".
+  try { if (!Array.isArray(JSON.parse(localStorage.getItem(LS_FAV) || 'null'))) return null; } catch { return null; }
+  const v = loadLS<{ id?: string; urls?: string[] } | null>(LS_FAV_BASE, null);
+  return v && v.id === accountId && Array.isArray(v.urls) ? v.urls : null;
+}
+/** Only what really is on this device's disk AND on the account. */
+function saveBase(server: readonly string[], moved: readonly string[] = []) {
+  const held = new Set(loadChannelsLS(LS_FAV).map((f) => f.url));
+  saveLS(LS_FAV_BASE, { id: accountId, urls: [...server.filter((u) => held.has(u)), ...moved] });
+}
 
 // Only push while the token held is the synced account's (WEB-25: another tab may
 // have switched accounts; never write one account's list into another).
@@ -48,14 +61,17 @@ function canPush(): boolean {
   const tk = getToken();
   return !!tk && !!accountId && claims(tk)?.sub === accountId;
 }
-function pushFavorites(list: Channel[]) {
+/** After a change here: read the account's list, merge, write. Offline = the next sign-in does it. */
+function pushFavorites() {
   if (!canPush()) return;
   if (pushTimer) clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => {
+  pushTimer = setTimeout(async () => {
     pushTimer = null;
-    if (!canPush()) return;
-    const urls = [...new Set([...list.map((f) => f.url), ...remoteOnly])].slice(0, 1000);
-    api.put('/auth/favorites', { favorites: urls }).catch(() => { /* offline: the next toggle or sign-in resends */ });
+    const id = accountId;
+    try {
+      const me = await api.get<{ user?: { id?: string; favorites?: string[] } }>('/auth/me');
+      if (id && canPush() && accountId === id && me.user?.id === id) await useCatalog.getState().syncFavorites(id, me.user.favorites || []);
+    } catch { /* offline */ }
   }, 400);
 }
 
@@ -332,11 +348,10 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     if (!ch?.url) return;
     const exists = get().favorites.some((f) => f.url === ch.url);
     const favorites = exists ? get().favorites.filter((f) => f.url !== ch.url) : [ch, ...get().favorites];
-    remoteOnly.delete(ch.url);
     set({ favorites });
     saveChannelsLS(LS_FAV, favorites);
     // Roams across devices when signed in (the full list incl. account-only entries).
-    pushFavorites(favorites);
+    pushFavorites();
     if (get().filters.favoritesOnly) get().loadChannels();
   },
 
@@ -400,17 +415,28 @@ export const useCatalog = create<CatalogState>((set, get) => ({
   syncFavorites: async (userId, serverUrls) => {
     const server = [...new Set((serverUrls || []).filter((u) => typeof u === 'string' && u))];
     accountId = userId;
-    const local = get().favorites;
-    const localUrls = new Set(local.map((f) => f.url));
-    const missing = server.filter((u) => !localUrls.has(u));
-    remoteOnly = new Set(missing);
-    // The union goes back to the account once when this device brought new entries.
-    const serverSet = new Set(server);
-    if (local.some((f) => !serverSet.has(f.url))) pushFavorites(local);
+    const m = mergeFavorites(loadBase(), get().favorites.map((f) => f.url), server);
+    const missing = m.fetch;
+    if (m.drop.length) {
+      const gone = new Set(m.drop);
+      const favorites = get().favorites.filter((f) => !gone.has(f.url));
+      set({ favorites });
+      saveChannelsLS(LS_FAV, favorites);
+      if (get().filters.favoritesOnly) get().loadChannels();
+    }
+    if (!m.write) saveBase(server);
+    else if (canPush()) {
+      // The base moves only once the account has answered: a failed write is redone next time.
+      try {
+        const r = await api.put<{ favorites?: string[] }>('/auth/favorites', { favorites: m.want.slice(0, 1000) });
+        if (accountId === userId) saveBase(r.favorites || m.want);
+      } catch { /* offline */ }
+    }
     if (!missing.length) return;
     // Turn account-only urls into channels (frozen /catalog/channel/:id, id = djb2(url)),
-    // a few at a time. Unresolved ones stay in remoteOnly (kept on the account).
+    // a few at a time.
     const resolved: Channel[] = [];
+    const moved: string[] = []; // its stream changed address: the new one replaces it on the account
     const queue = missing.slice(0, 300);
     const worker = async () => {
       while (queue.length) {
@@ -424,7 +450,11 @@ export const useCatalog = create<CatalogState>((set, get) => ({
         }
         const stub = { id: stableId(url), url } as Channel; // the rest comes from the server
         const ch = await freshChannel(stub, { force: true });
-        if (ch !== stub && ch.name) resolved.push(ch);
+        if (ch === stub || !ch.name) continue;
+        // Same id, other address: two addresses share a hash and this is the OTHER channel.
+        if (ch.url !== url && ch.id === stub.id) continue;
+        resolved.push(ch);
+        if (ch.url !== url) moved.push(url);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
@@ -432,22 +462,23 @@ export const useCatalog = create<CatalogState>((set, get) => ({
     const cur = get().favorites;
     const have = new Set(cur.map((f) => f.url));
     const add = resolved.filter((c) => !have.has(c.url));
-    for (const c of resolved) remoteOnly.delete(c.url);
-    // A server-side alias may resolve to a new stream url: keep the account's url too.
-    for (const u of missing) if (!resolved.some((c) => c.url === u)) remoteOnly.add(u);
-    if (!add.length) return;
     const favorites = [...cur, ...add];
-    set({ favorites });
-    saveChannelsLS(LS_FAV, favorites);
+    if (add.length) {
+      set({ favorites });
+      saveChannelsLS(LS_FAV, favorites);
+    }
+    // In the base without being held here = "to be removed from the account" (lib/favSync.ts).
+    saveBase([...new Set([...(loadBase() || []), ...add.map((c) => c.url).filter((u) => server.includes(u))])], moved);
+    if (moved.length) pushFavorites();
     if (get().filters.favoritesOnly) get().loadChannels();
   },
 
   clearAccountData: () => {
     accountId = null;
-    remoteOnly = new Set();
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = null;
     dropLS(LS_FAV);
+    dropLS(LS_FAV_BASE);
     dropLS(LS_RECENT);
     dropLS(LS_SEARCHES);
     set({ favorites: [], recents: [], searchHistory: [] });
