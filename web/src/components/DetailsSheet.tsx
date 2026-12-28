@@ -143,7 +143,7 @@ export function DetailsSheet() {
             <AmbianceImg name={amb} sizes="(min-width: 820px) 820px, 100vw" className="absolute inset-0" />
           ) : (
             <div aria-hidden="true" className="absolute inset-0 flex items-start justify-end p-5 sm:items-center sm:justify-center">
-              <div className="flex aspect-[520/320] w-[42%] max-w-[360px] items-center justify-center rounded-card bg-[var(--plaque)] shadow-[inset_0_0_0_1px_var(--line)] sm:w-[46%]">
+              <div data-plaque className="flex aspect-[520/320] w-[42%] max-w-[360px] items-center justify-center rounded-card bg-[var(--plaque)] shadow-[inset_0_0_0_1px_var(--line)] sm:w-[46%]">
                 <LogoImg key={ch.logo || ''} src={ch.logo} w={640} width={260} height={160} fallback={<Radio size={40} className="text-[color:var(--plaque-encre-3)]" />} className="h-auto max-h-[60%] w-auto max-w-[70%] object-contain" />
               </div>
             </div>

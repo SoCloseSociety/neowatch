@@ -49,6 +49,7 @@ const SUITES = {
   onair: { file: 'onair-test.mjs', local: true },
   // Web module tests: no server, Node runs the TypeScript source (type stripping, 22.6+).
   xmltv: { file: 'xmltv-filter-test.mjs', local: true },
+  logotone: { file: 'logo-tone-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
   homecache: { file: 'home-cache-test.mjs', local: true, nodeArgs: ['--experimental-strip-types'], minNode: 22 },
 };
 

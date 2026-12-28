@@ -10,7 +10,7 @@ import {
 } from './catalog.js';
 import { hash32 } from './util.js';
 import { proxyRouter } from './proxy.js';
-import { healthRouter, healthAdminRouter, initHealth, healthStats, flushHealth } from './health.js';
+import { healthRouter, healthAdminRouter, initHealth, loadHealth, healthStats, flushHealth } from './health.js';
 import { sourcesPublicRouter, sourcesAdminRouter, initSources } from './sources.js';
 import { epgPublicRouter, epgAdminRouter, initEpg, epgEnabled, hasEpg, epgDay, epgChannelIds } from './epg.js';
 import { filmsRouter } from './films.js';
@@ -494,14 +494,15 @@ async function start() {
   }
   await loadBlocklist(); // before the first catalog build so takedowns apply immediately
   await loadIdAliases();
+  await loadHealth();
   // Custom M3U sources + EPG do not need the iptv-org base (setCustomItems composes
   // with an empty one), so a failed warm-up never skips them. The health sweep probes
-  // catalog URLs, so it starts once the warm-up settled, whatever its outcome.
-  initSources().catch((e) => console.error('[sources] init failed:', e.message));
+  // catalog URLs: it starts once the base AND the custom lists settled, whatever their
+  // outcome (its first pass used to miss the custom channels until the next interval).
+  const sourcesReady = initSources().catch((e) => console.error('[sources] init failed:', e.message));
   initEpg().catch((e) => console.error('[epg] init failed:', e.message));
-  ensureCatalog()
-    .catch((e) => console.error('[catalog] warm-up failed:', e.message))
-    .finally(() => initHealth().catch((e) => console.error('[health] init failed:', e.message)));
+  const catalogReady = ensureCatalog().catch((e) => console.error('[catalog] warm-up failed:', e.message));
+  Promise.all([sourcesReady, catalogReady]).then(initHealth);
   const server = app.listen(config.port, () => {
     console.log(`\n  NEOWATCH server  →  http://localhost:${config.port}`);
     console.log(`  auth: ${config.requireAuth ? 'REQUIRED (SaaS mode)' : 'public (dev)'} | register: ${config.allowRegister ? 'on' : 'off'}\n`);

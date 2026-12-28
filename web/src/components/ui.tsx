@@ -1,8 +1,9 @@
 import { clsx } from 'clsx';
-import { useEffect, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes, type ReactNode } from 'react';
 import type { HealthStatus } from '@/types';
 import { useT } from '@/lib/i18n';
 import { imgSrc, type ImgW } from '@/lib/img';
+import { plateColor, toneOf } from '@/lib/logoTone';
 import { useUI } from '@/store/uiStore';
 
 // Design primitives (Sentinel TV OS, DESIGN-SPEC sections 1.2 and 2.9-2.11).
@@ -17,8 +18,16 @@ import { useUI } from '@/store/uiStore';
 export function LogoImg({ src, fallback, w, ...rest }: { src: string | null | undefined; fallback: ReactNode; w?: ImgW } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'>) {
   const url = imgSrc(src, w);
   const [failed, setFailed] = useState<string | null>(null);
+  // The plate around the logo (`data-plaque`) takes the tone the logo reads on (lib/logoTone).
+  const box = useRef<HTMLElement | null>(null);
+  useEffect(() => () => { box.current?.style.removeProperty('background'); box.current = null; }, [url, failed]);
   if (!url || failed === url) return <>{fallback}</>;
-  return <img alt="" decoding="async" referrerPolicy="no-referrer" {...rest} src={url} onError={() => setFailed(url)} />;
+  return <img alt="" decoding="async" referrerPolicy="no-referrer" {...rest} src={url} onError={() => setFailed(url)}
+    onLoad={(e) => {
+      const plate = toneOf(e.currentTarget);
+      box.current = e.currentTarget.closest<HTMLElement>('[data-plaque]');
+      if (plate) box.current?.style.setProperty('background', plateColor(plate));
+    }} />;
 }
 
 /** A hero's category artwork (public/ambiance/<name>.webp, 1920 px, plus a 960 px

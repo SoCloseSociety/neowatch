@@ -213,6 +213,19 @@ const issued = []; // every token we see -- used at the end to grep the server l
   check('old token of the SAME device -> 401', (await req('/api/auth/me', { token: pw.token })).status === 401);
   check('token of the OTHER device -> 401 (signed out everywhere)', (await req('/api/auth/me', { token: otherTok })).status === 401);
   check('token returned by the password change works', (await req('/api/auth/me', { token: chg.data?.token })).status === 200);
+
+  // Sign out everywhere: same guarantee, same password kept.
+  const so = (token, password) => req('/api/auth/signout-everywhere', { method: 'POST', token, body: { password } });
+  const third = await req('/api/auth/login', { method: 'POST', body: { email: pw.email, password: 'newsecret1' } });
+  if (third.data?.token) issued.push(third.data.token);
+  check('sign out everywhere: no session -> 401', (await so(undefined, 'newsecret1')).status === 401);
+  check('sign out everywhere: wrong password -> 401, nobody signed out', (await so(chg.data?.token, 'nope')).status === 401 && (await req('/api/auth/me', { token: third.data?.token })).status === 200);
+  const out = await so(chg.data?.token, 'newsecret1');
+  if (out.data?.token) issued.push(out.data.token);
+  check('sign out everywhere -> 200 with a fresh token, no-store', out.status === 200 && !!out.data?.token && noStore(out) && (!out.renewed || out.renewed === out.data.token));
+  check('sign out everywhere: the other device and the old token -> 401', (await req('/api/auth/me', { token: third.data?.token })).status === 401 && (await req('/api/auth/me', { token: chg.data?.token })).status === 401);
+  check('sign out everywhere: this device stays signed in, same password', (await req('/api/auth/me', { token: out.data?.token })).status === 200 && (await req('/api/auth/login', { method: 'POST', body: { email: pw.email, password: 'newsecret1' } })).status === 200);
+  chg.data.token = out.data?.token; // the admin reset below must kill THIS one
   adminTok = await adminLogin();
   const reset = await req(`/api/admin/users/${pw.id}`, { method: 'PATCH', token: adminTok, body: { password: 'adminset1' } });
   check('admin resets the password', reset.status === 200);

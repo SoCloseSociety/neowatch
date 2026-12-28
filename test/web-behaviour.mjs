@@ -190,6 +190,33 @@ const T = {
     check('on a touch screen the Remove button of a tile is in sight', css);
     await ctx.close();
   },
+  async signOutOthers() {
+    const post = (path, body, token) => fetch(`${BASE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }).then((r) => r.json());
+    const me = async (token) => (await fetch(`${BASE}/api/auth/me`, { headers: { authorization: `Bearer ${token}` } })).status;
+    const who = { email: `out${Date.now()}@test.local`, password: 'secret123' };
+    const here = (await post('/register', who)).token, there = (await post('/login', who)).token;
+    const { ctx, page } = await open({ viewport: { width: 390, height: 844 } }, (p) => p.addInitScript((t) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('neowatch.token', t); } }, here));
+    await page.goto(`${BASE}/`);
+    await page.waitForSelector('main [data-card]');
+    await page.locator('[data-avatar]').click({ timeout: 5000 });
+    await page.getByRole('menuitem', { name: 'My account' }).click({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Sign out other devices' }).click();
+    const ask = page.locator('form', { has: page.getByRole('button', { name: 'Sign them out' }) });
+    await ask.locator('input').fill('wrong-one');
+    await ask.getByRole('button', { name: 'Sign them out' }).click();
+    await page.getByRole('alert').first().waitFor({ timeout: 5000 }).catch(() => {});
+    check('sign out other devices: a wrong password changes nothing', await me(there) === 200 && await page.getByRole('alert').count() === 1);
+    await ask.locator('input').fill(who.password);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await ask.getByRole('button', { name: 'Sign them out' }).click();
+    await page.getByText('Other devices are signed out.').waitFor({ timeout: 5000 }).catch(() => {});
+    const now = await page.evaluate(() => localStorage.getItem('neowatch.token'));
+    check('sign out other devices: the other one is out, this one stays in', await me(there) === 401 && await me(here) === 401 && await me(now) === 200);
+    await page.reload();
+    await page.waitForSelector('main [data-card]');
+    check('and it survives a reload', await me(await page.evaluate(() => localStorage.getItem('neowatch.token') || '')) === 200);
+    await ctx.close();
+  },
 };
 const names = Object.keys(T).filter((n) => !only.length || only.includes(n));
 // Three at a time: side by side, without starving each other of the processor.

@@ -191,7 +191,7 @@ export function ChannelDetail() {
               <ArrowLeft size={16} aria-hidden="true" /> {t('detail.back')}
             </button>
             <div className="flex flex-wrap items-end gap-6">
-              <div className="grid h-20 w-32 shrink-0 sm:h-28 sm:w-44 place-items-center overflow-hidden rounded-card border border-line bg-[var(--plaque)]" aria-hidden="true">
+              <div data-plaque className="grid h-20 w-32 shrink-0 sm:h-28 sm:w-44 place-items-center overflow-hidden rounded-card border border-line bg-[var(--plaque)]" aria-hidden="true">
                 <LogoImg key={ch.logo || ''} src={ch.logo} w={640} width={176} height={112} fallback={<Radio className="text-[color:var(--plaque-encre-3)]" size={40} />} className="max-h-[70%] max-w-[80%] object-contain" />
               </div>
               <div className="flex min-w-0 flex-1 basis-[320px] flex-col gap-3">

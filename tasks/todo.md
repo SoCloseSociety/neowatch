@@ -84,7 +84,18 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
       stream, now excluded by `verify-design.mjs`).
 - [x] Deployed 28/12/2026 (0d33372, owner go-ahead); guide collected: 857 channels, 41 398 programmes; the Sentinel TV app
       is on both houses (6afea81d). The collector was too heavy for the VPS and now streams the two big files (c410117).
-- [ ] Next deploy: adult titles kept out of the recommended rows (`isAdultTitle`).
+- [x] Deployed 28/12/2026 03:19Z (c4e1455): adult titles kept out of the recommended rows (`isAdultTitle`).
+
+## In progress (28/12/2026, owner: "enchaine tout le reste")
+
+- [x] Deploy the adult-title filter (c4e1455).
+- [x] `POST /api/auth/signout-everywhere` (critical file `auth.js`): password confirmed like the account deletion, same order as the
+      password change (check, `revokeTokens`, `sign`, `save`, `handToken`), rate limited. Button in the Account panel. Tests in `session`.
+- [x] Web logo plates: same rule as the TV app (dark blue inks get the light plate, a logo with its own rectangle extends its colour).
+- [x] Boot order: the saved health verdicts are read before the server listens (a dead channel turned green after a restart),
+      and the first health pass waits for the custom lists (found by a test that failed one time in three).
+- [ ] Watch the nightly guide collection (04:12 UTC) with the streaming reader.
+- [ ] `main` = what is live.
 
 ## Backlog / Next
 
@@ -94,7 +105,7 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [ ] Per-user custom sources + client-side `collections` prefs (server field exists).
 - [ ] Unit-test infra (node:test) for the pure parsers (parseM3U, parseXmltv, parseDurationMs, isPrivateIp) and the manifest rewrite, to complement `npm test`.
 - [ ] Neo service token (BIZ-13): read-only `/api/neo/stats` + blocklist write behind `NEO_SERVICE_TOKEN` (server change).
-- [ ] **"Sign out everywhere" button** (bump tokenVersion, hand a fresh token to this device) in the Account panel. Priority since v1.7: it is the only user-side way to kill a stolen token that keeps being used (sliding sessions removed the 30-day hard stop).
+- [x] (28/12/2026) **"Sign out everywhere" button** (bump tokenVersion, hand a fresh token to this device) in the Account panel. Priority since v1.7: it is the only user-side way to kill a stolen token that keeps being used (sliding sessions removed the 30-day hard stop).
 - [ ] Optional absolute session cap (origin `iat` carried over on renewal, e.g. 1 year) -- owner's call.
 - [ ] Favorites roam reconstruction (server stores urls; needs by-url lookup to rebuild on a new device).
 

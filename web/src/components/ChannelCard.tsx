@@ -10,7 +10,7 @@ import type { PlayOptions } from '@/store/playerStore';
 import { HealthPill, LivePill, Pill } from './ui';
 import { imgSrc } from '@/lib/img';
 import { progressOf } from '@/lib/ambiance';
-import { toneOf } from '@/lib/logoTone';
+import { isLightPlate, plateColor, toneOf } from '@/lib/logoTone';
 
 // One card = one button = one action (spec 2.4): click, OK, Enter and Space all
 // play (a locked custom-playlist channel opens Pricing). No inner controls: the
@@ -116,7 +116,8 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
   const setPricing = useUI((s) => s.setPricing);
   const openDetails = useUI((s) => s.openDetails);
   const [imgFailed, setImgFailed] = useState(false);
-  const [lightPlate, setLightPlate] = useState(false);
+  const [plate, setPlate] = useState('');
+  const lightPlate = isLightPlate(plate);
   const locked = !!ch.locked;
   const offline = !locked && health === 'offline';
   const cat = ch.categories.find((c) => c !== 'undefined');
@@ -150,8 +151,8 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
         className
       )}
     >
-      {/* 16:9 plate: the logo centred on --plaque (dark in both styles; light for a dark logo, lib/logoTone), or a monogram */}
-      <span className={clsx('card-surface flex w-full items-center justify-center pb-2 pt-[calc(var(--pastille-h)_+_10px)]', lightPlate ? 'bg-[var(--plaque-claire)]' : 'bg-[var(--plaque)]')}>
+      {/* 16:9 plate: the logo centred on --plaque (dark in both styles; light for a dark logo or the colour of the logo's own rectangle, lib/logoTone), or a monogram */}
+      <span className={clsx('card-surface flex w-full items-center justify-center pb-2 pt-[calc(var(--pastille-h)_+_10px)]', !plate && 'bg-[var(--plaque)]')} style={plate ? { background: plateColor(plate) } : undefined}>
         {ch.logo && !imgFailed ? (
           <img
             src={imgSrc(ch.logo, 320)}
@@ -161,7 +162,7 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            onLoad={(e) => setLightPlate(toneOf(e.currentTarget))}
+            onLoad={(e) => setPlate(toneOf(e.currentTarget))}
             onError={() => setImgFailed(true)}
             className="h-auto max-h-[78%] w-auto max-w-[72%] object-contain"
           />

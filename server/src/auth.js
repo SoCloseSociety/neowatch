@@ -640,6 +640,25 @@ authRouter.put('/password', authLimit, authenticate, requireUser, wrap(async (re
   res.json({ ok: true, token: fresh });
 }));
 
+// Sign every other device out without changing the password: the way to end a session left
+// open on someone else's TV. Password confirmed, so a stolen token cannot throw the owner out.
+authRouter.post('/signout-everywhere', authLimit, authenticate, requireUser, wrap(async (req, res) => {
+  const { password } = req.body || {};
+  const verifiedAgainst = req.user.passwordHash;
+  if (typeof password !== 'string' || password.length > PW_MAX || !(await bcrypt.compare(password, verifiedAgainst))) {
+    return res.status(401).json({ error: 'password is incorrect' });
+  }
+  // A password change or an admin reset landed while we compared: this token is dead already.
+  if (req.user.passwordHash !== verifiedAgainst) {
+    return res.status(409).json({ error: 'password changed concurrently, sign in again' });
+  }
+  revokeTokens(req.user);
+  const fresh = sign(req.user); // right after OUR bump, before the save (see PUT /password)
+  await save();
+  handToken(req, res, fresh);
+  res.json({ ok: true, token: fresh });
+}));
+
 // GDPR: self-service account deletion (password-confirmed). Removes the account
 // and everything attached to it (favorites, multi config, plan). The last admin
 // cannot self-delete (would lock the instance).

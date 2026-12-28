@@ -267,12 +267,17 @@ export async function runSweep(force = false, deep = false) {
   return { started: true };
 }
 
-export async function initHealth() {
+// The saved verdicts, read BEFORE the server listens: read after the warm-up, a check asked in
+// between found no verdict, and a channel proven dead turned green again after each restart.
+export async function loadHealth() {
   try {
     const data = JSON.parse(await readFile(HEALTH_FILE, 'utf8'));
     for (const [url, result] of data) cache.set(url, result);
     console.log(`[health] loaded ${cache.size} cached results`);
   } catch { /* none yet */ }
+}
+
+export function initHealth() {
   if (config.healthSweep) {
     // Boot: a quick SHALLOW pass fills the "online" badge across all channels fast.
     // Then periodic DEEP passes (real segment download) upgrade those verdicts so a

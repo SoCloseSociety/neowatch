@@ -44,12 +44,14 @@ function AccountDialog({ user }: { user: User }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const [pw, setPw] = useState({ current: '', next: '' });
-  const [busy, setBusy] = useState<null | 'pw' | 'plan' | 'export' | 'delete'>(null);
+  const [busy, setBusy] = useState<null | 'pw' | 'plan' | 'export' | 'delete' | 'out'>(null);
   // One message, shown in the section of the action that set it (QA-10).
   const [msg, setMsg] = useState<Msg | null>(null);
   const [cancelAsk, setCancelAsk] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [delPw, setDelPw] = useState('');
+  const [outOpen, setOutOpen] = useState(false);
+  const [outPw, setOutPw] = useState('');
 
   const close = () => setOpen(false);
   const isAdmin = user.role === 'admin';
@@ -67,6 +69,23 @@ function AccountDialog({ user }: { user: User }) {
       adoptToken(r.token);
       setPw({ current: '', next: '' });
       setMsg({ kind: 'ok', text: t('pages.account.pwDone'), at: 'pw' });
+    } catch (e2) {
+      setMsg({ kind: 'err', text: errorText(t, e2), at: 'pw' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const signOutOthers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy('out');
+    setMsg(null);
+    try {
+      const r = await api.post<{ ok: boolean; token?: string }>('/auth/signout-everywhere', { password: outPw });
+      adoptToken(r.token);
+      setOutPw('');
+      setOutOpen(false);
+      setMsg({ kind: 'ok', text: t('pages.account.outDone'), at: 'pw' });
     } catch (e2) {
       setMsg({ kind: 'err', text: errorText(t, e2), at: 'pw' });
     } finally {
@@ -227,8 +246,27 @@ function AccountDialog({ user }: { user: User }) {
             {busy === 'pw' && <Spinner className="h-4 w-4" />}
             {t('pages.account.changePw')}
           </Button>
-          <Note msg={msg} at="pw" />
         </form>
+
+        {/* Sign the other devices out, password kept */}
+        <div className="mt-2">
+          {outOpen ? (
+            <form onSubmit={signOutOthers} className="space-y-2 rounded-field border border-line p-3">
+              <p className="m-0 text-sous text-ink">{t('pages.account.outAsk')}</p>
+              <input type="password" required autoComplete="current-password" placeholder={t('account.currentPw')} aria-label={t('account.currentPw')} value={outPw} onChange={(e) => setOutPw(e.target.value)} className="input w-full" />
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={!!busy}>
+                  {busy === 'out' && <Spinner className="h-4 w-4" />}
+                  {t('pages.account.outConfirm')}
+                </Button>
+                <Button variant="quiet" onClick={() => setOutOpen(false)}>{t('pages.account.outKeep')}</Button>
+              </div>
+            </form>
+          ) : (
+            <Button variant="quiet" onClick={() => { setMsg(null); setOutOpen(true); }} className="w-full">{t('pages.account.outOpen')}</Button>
+          )}
+          <Note msg={msg} at="pw" />
+        </div>
 
         {/* My data (GDPR) */}
         <div className="mt-4 space-y-2 border-t border-line pt-4">

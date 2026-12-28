@@ -543,7 +543,7 @@ function Hero({
       >
         {/* The channel's own logo on its plate, over the art (the logo window already shows it otherwise). */}
         {hero && amb && hero.logo && (
-          <span aria-hidden="true" className="grid h-12 w-[84px] place-items-center rounded-field bg-[var(--plaque)] shadow-[inset_0_0_0_1px_var(--line)] transition-opacity duration-300 sm:h-14 sm:w-[100px] [:root[data-tv]_&]:h-[calc(96*var(--u))] [:root[data-tv]_&]:w-[calc(170*var(--u))]" style={fade}>
+          <span aria-hidden="true" data-plaque className="grid h-12 w-[84px] place-items-center rounded-field bg-[var(--plaque)] shadow-[inset_0_0_0_1px_var(--line)] transition-opacity duration-300 sm:h-14 sm:w-[100px] [:root[data-tv]_&]:h-[calc(96*var(--u))] [:root[data-tv]_&]:w-[calc(170*var(--u))]" style={fade}>
             <LogoImg key={hero.url} src={hero.logo} w={320} width={100} height={56} fallback={null} className="h-auto max-h-[70%] w-auto max-w-[78%] object-contain" />
           </span>
         )}
