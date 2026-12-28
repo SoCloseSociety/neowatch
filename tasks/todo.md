@@ -76,6 +76,7 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 
 ## Review (28/12/2026 -- known channels, on air now, stability) -- DEPLOYED
 
+- [x] 52a7c75 deployed (favorites merged between devices, guide sources, guide texts); e2e on production 15/15.
 - [x] Home: the channels people know first, one entry per name.
 - [x] Guide: channels with a guide 201 -> 997; on air now / coming up by theme and by sport; trends name their source.
 - [x] Web: "on air now" on Home and on each theme, one button per sport.
