@@ -94,7 +94,7 @@ Green: typecheck, build, `npm test` (6 suites, 381 checks), `--keys` (557), cont
 - [x] Web logo plates: same rule as the TV app (dark blue inks get the light plate, a logo with its own rectangle extends its colour).
 - [x] Boot order: the saved health verdicts are read before the server listens (a dead channel turned green after a restart),
       and the first health pass waits for the custom lists (found by a test that failed one time in three).
-- [x] Nightly guide collection watched (28/12, 04:12 to 04:41 UTC): 838 channels, 39 736 programmes, every wide site answered, site reachable throughout.
+- [x] Nightly guide collection watched (28/12, 04:12 to 04:41 UTC): 838 channels, 39 736 programmes, every wide site answered, lowest free memory 447 MB, service never restarted.
 - [x] Guide sources: france.tv dropped (its API answers 404; every channel but LCP comes from another site), the dead
       `Flash` file of i.mjh.nz no longer uses the cap, parliament channels are picked (LCP): 11 more channels asked.
 - [x] Deployed 28/12/2026 04:25Z (8434f0d, owner go-ahead); e2e on production 15/15.
