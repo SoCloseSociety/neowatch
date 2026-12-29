@@ -64,7 +64,7 @@ export function FilterBar() {
             <select
               value={filters.foot ? '' : filters.category || ''}
               onChange={(e) => setFilters({ category: e.target.value || null, foot: false, favoritesOnly: false })}
-              className="input w-auto max-w-[170px] pr-8 sm:max-w-[200px]"
+              className="input w-auto max-w-[calc(170px*var(--ech,1))] pr-8 sm:max-w-[200px]"
               aria-label={t('filterbar.category')}
               title={t('filterbar.category')}
             >
@@ -78,7 +78,7 @@ export function FilterBar() {
             <select
               value={filters.country || ''}
               onChange={(e) => setFilters({ country: e.target.value || null, favoritesOnly: false })}
-              className="input w-auto max-w-[170px] pr-8 sm:max-w-[200px]"
+              className="input w-auto max-w-[calc(170px*var(--ech,1))] pr-8 sm:max-w-[200px]"
               aria-label={t('filterbar.country')}
               title={t('filterbar.country')}
             >
@@ -92,7 +92,7 @@ export function FilterBar() {
             <select
               value={filters.language || ''}
               onChange={(e) => setFilters({ language: e.target.value || null, favoritesOnly: false })}
-              className="input w-auto max-w-[170px] pr-8 sm:max-w-[180px]"
+              className="input w-auto max-w-[calc(170px*var(--ech,1))] pr-8 sm:max-w-[180px]"
               aria-label={t('filterbar.language')}
               title={t('filterbar.language')}
             >

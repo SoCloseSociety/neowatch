@@ -206,12 +206,12 @@ export function ProgrammeTv() {
           </div>
           {enabled && <div className="glisse flex w-full flex-wrap gap-2 sm:w-auto max-[599px]:w-[calc(100%+2*var(--gouttiere))]">
             <label className="sr-only" htmlFor="guide-country">{t('pages.guide.country')}</label>
-            <select id="guide-country" value={country} onChange={(e) => setFilter('country', e.target.value)} className="input w-auto max-w-[200px] sm:w-56 sm:max-w-none">
+            <select id="guide-country" value={country} onChange={(e) => setFilter('country', e.target.value)} className="input w-auto max-w-[calc(200px*var(--ech,1))] sm:w-56 sm:max-w-none">
               <option value="">{t('programme.allCountries')}</option>
               {countries.map((c) => <option key={c.code} value={c.code} translate="no">{c.flag} {countryLabel({ country: c.code, countryName: c.name }, t.lang)}</option>)}
             </select>
             <label className="sr-only" htmlFor="guide-category">{t('pages.guide.category')}</label>
-            <select id="guide-category" value={category} onChange={(e) => setFilter('category', e.target.value)} className="input w-auto max-w-[200px] sm:w-52 sm:max-w-none">
+            <select id="guide-category" value={category} onChange={(e) => setFilter('category', e.target.value)} className="input w-auto max-w-[calc(200px*var(--ech,1))] sm:w-52 sm:max-w-none">
               <option value="">{t('programme.allCategories')}</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c.id)}</option>)}
             </select>

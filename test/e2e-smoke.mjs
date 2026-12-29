@@ -59,8 +59,9 @@ try {
   ok(`home: channel cards (${homeCards})`, homeCards > 0);
   const rows = await page.locator('.row-title').count();
   ok(`home: titled rows (${rows})`, rows >= 3);
-  const keyed = await page.locator('main [data-card][data-key]').count();
-  ok('home: cards carry data-key (stream url)', keyed > 0 && keyed === homeCards, `${keyed}/${homeCards}`);
+  // One read of the page: rows still arriving between two counts made this fail for nothing.
+  const bare = await page.evaluate(() => [...document.querySelectorAll('main [data-card]')].filter((e) => !e.getAttribute('data-key')).length);
+  ok('home: cards carry data-key (stream url)', homeCards > 0 && bare === 0, `${bare} without`);
 
   // 2) Search: type, Enter -> grid of results, URL is shareable
   const search = page.locator('input[type="search"]').first();

@@ -65,6 +65,7 @@ const T = {
     await page.goto(BASE);
     const menu = page.locator('nav.dock [data-avatar]');
     const sheet = page.locator('[data-layer="avatar"]');
+    await menu.waitFor();
     const w = await page.locator('nav.dock a, nav.dock button').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().width));
     check('the phone dock has five equal doors', w.length === 5 && Math.max(...w) - Math.min(...w) <= 1, w);
     await menu.click();

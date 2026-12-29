@@ -513,7 +513,7 @@ function Hero({
       // bar's height there, 0 on TV): the bar's height is added, so row 1 stays put.
       className={clsx('sur-image relative flex overflow-hidden sm:h-[calc(min(45vh,420px)+var(--sous-barre))] [:root[data-tv]_&]:h-[calc(600*var(--u))]',
         // No channel to show yet: a phone keeps its first screen for the rows (or the notice).
-        hero ? 'h-[calc(min(60vh,480px)+var(--sous-barre))]' : 'h-[calc(208px+var(--sous-barre))]')}
+        hero ? 'h-[calc(min(60vh,480px)+var(--sous-barre))]' : 'max-sm:min-h-[calc(208px+var(--sous-barre))] max-sm:pt-[calc(var(--sous-barre)+12px)]')}
       style={heroStyle}
     >
       {/* Visual: the category artwork in the right 62 % ("window"), else the logo window */}
@@ -572,7 +572,8 @@ function Hero({
             <span className="block h-full rounded-pill bg-[var(--encre-image)]" style={{ width: `${progress}%` }} />
           </span>
         )}
-        {hero && <span aria-hidden="true" className="thread transition-opacity duration-300" style={fade} />}
+        {/* Not under a progress line: two bars in a row read as two progresses. */}
+        {hero && progress == null && <span aria-hidden="true" className="thread transition-opacity duration-300" style={fade} />}
         <div ref={actionsRef} className="mt-1 flex flex-wrap items-center gap-2.5 transition-transform duration-300 ease-out" style={slide(shift.actions)}>
           <Button variant="primary" data-autofocus="" icon={<Play size={18} fill="currentColor" aria-hidden="true" />} onClick={onWatch}>
             {t('home.watch')}

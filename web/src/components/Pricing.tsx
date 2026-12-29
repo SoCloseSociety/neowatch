@@ -141,6 +141,14 @@ export function Pricing() {
         </div>
         <p className="mb-5 mt-2 text-corps text-ink-2 max-sm:mb-3 max-sm:text-sous">{t('pricing.description')}</p>
 
+        {/* A phone shows Premium first: the plan in use is said above it, not under the fold. */}
+        {data && !premium && (
+          <p className="mb-3 mt-0 flex items-center gap-2 text-sous text-ink sm:hidden">
+            <span translate="no">{data.plans.find((p) => p.id !== 'premium')?.name}</span>
+            <Pill tone="ok">{t('pill.currentPlan')}</Pill>
+          </p>
+        )}
+
         {!data && !failed ? (
           <div className="flex justify-center py-10"><Spinner /></div>
         ) : failed || !data ? (
@@ -158,7 +166,7 @@ export function Pricing() {
                 >
                   <div className="flex items-center gap-2">
                     <h3 id={`plan-${p.id}`} className="m-0 text-carte font-semibold text-ink" translate="no">{p.name}</h3>
-                    {mine && <Pill tone="ok" className="ml-auto">{t('pill.currentPlan')}</Pill>}
+                    {mine && <Pill tone="ok" className={clsx('ml-auto', !isPremiumPlan && 'max-sm:hidden')}>{t('pill.currentPlan')}</Pill>}
                   </div>
                   <p className="my-2 flex items-baseline gap-1.5">
                     <span className="text-titre2 font-semibold text-ink">{money(p.price, p.currency, lang)}</span>

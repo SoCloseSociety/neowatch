@@ -340,4 +340,7 @@ Checked with Sentinel House's own `rechercher_neowatch()` against prod and this 
 - [x] Captures of 12 pages and 27 popups / states (normal, empty, error, long, keyboard, offline, 280 px), no page overflow, no fault in `verify-design` (formats `fold`, `foldopen` added).
 - [x] Dock = four doors + Menu; popups = bottom sheets; filters = one sliding row; Premium strip and duplicate footer links off phones; guide titles stay in sight; dark logos readable in the guide; no "0 channels" on an error; the dock leaves room to the keyboard.
 - [x] web-behaviour 33/33 (new `phone`), e2e 15/15. NOT deployed.
-- [ ] Later: SoClose sign-in (server auth: needs a plan and a client on id.soclose.co), icon (owner's view first), open Fold side rail (phase 2), real device check, text x 1.3.
+- [x] Text x 1.3 at 360 and 280 px: no overflow; the empty hero grows with its text, doors stay on one line. (The Android shell pins textZoom to 100 and the app has no text-size setting: nothing enlarges it today.)
+- [x] SoClose sign-in: plan in `docs/soclose-id-plan.md`. Blocker: helper-vps cannot reach id.soclose.co.
+- [ ] Later: open Fold side rail (phase 2), real device check after the deploy. Icon: kept.
+- [ ] Safety net: `users.json` (accounts) has no scheduled backup on helper-vps; Node 20 and Ubuntu 20.04 are past end of life.

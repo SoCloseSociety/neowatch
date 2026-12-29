@@ -43,7 +43,7 @@ export function Dock() {
               <>
                 {isActive && <span aria-hidden="true" className="absolute top-0 h-[3px] w-6 rounded-full bg-[var(--identite)]" />}
                 <Icon size={20} aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
-                <span>{t(key)}</span>
+                <span className="whitespace-nowrap">{t(key)}</span>
               </>
             )}
           </NavLink>
@@ -57,7 +57,7 @@ export function Dock() {
           className={clsx(cell, menuOpen ? 'text-ink' : 'text-ink-3')}
         >
           <Menu size={20} aria-hidden="true" />
-          <span>{t('shell.menu')}</span>
+          <span className="whitespace-nowrap">{t('shell.menu')}</span>
         </button>
       </div>
     </nav>
