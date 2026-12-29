@@ -89,7 +89,7 @@ const T = {
     await page.goto(`${BASE}/?cat=news`);
     await page.waitForSelector('[data-card]');
     const row = await page.locator('.glisse').first().evaluate((e) => ({ h: e.getBoundingClientRect().height, slides: e.scrollWidth > e.clientWidth, page: document.documentElement.scrollWidth }));
-    check('the filters are one row that slides, the page does not', row.h <= 52 && row.slides && row.page === 360, row);
+    check('the filters are one row that slides, the page does not', row.h <= 56 && row.slides && row.page === 360, row);
     await ctx.close();
   },
   // Seen on the owner's Fold (29/12/2026): a grey bar took 10 px off every page, the third
@@ -169,7 +169,9 @@ const T = {
     await page.goto(`${BASE}/?tv=1`);
     await page.waitForSelector('main [data-card]');
     await sleep(800);
-    await page.evaluate(() => [...document.querySelectorAll('main button, main a')].find((e) => /^News/i.test((e.textContent || '').trim()) && !e.dataset.card)?.focus());
+    // The News tile of the Browse row (its art comes from /tiles/). Not any button that starts with
+    // "News": a programme called "News" on air at that hour is a card that plays (seen 29/12/2026).
+    await page.evaluate(() => [...document.querySelectorAll('main button')].find((e) => e.querySelector('img[src^="/tiles/"]') && /^News/i.test((e.textContent || '').trim()))?.focus());
     await press(page, 'Enter', 1, 1300);
     const grid = await focus(page);
     check('TV: a category opens on a card or its main action', grid.tag !== 'BODY' && /cat=news/.test(page.url()), grid);

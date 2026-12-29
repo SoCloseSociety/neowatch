@@ -516,14 +516,20 @@ async function heroMatch(page) {
     let featured = null;
     try {
       const d = await (await fetch('/api/catalog/home')).json();
-      featured = (d.featured || [])[0] || null;
+      // The channel the hero SHOWS (Home.tsx keeps the first featured channel that has artwork,
+      // else the first one): judged by its name on screen, not by the head of the list.
+      const shownName = document.querySelector('[data-hero] h1')?.textContent?.trim();
+      featured = (d.featured || []).find((f) => f.name === shownName) || (d.featured || [])[0] || null;
     } catch { /* no home payload */ }
     const imgs = [...document.querySelectorAll('*')].map((x) => getComputedStyle(x).backgroundImage).filter((b) => /url\(/.test(b) && /(ambiance|hero\.webp)/.test(b));
     // The art is an <img srcset> (PERF-4): a 960 px copy counts as its 1920 px file.
     const art = document.querySelector('[data-hero] img[src*="/ambiance/"]');
     const shown = imgs[0] || (art ? `url("${new URL(art.currentSrc || art.src, location.href).pathname}")` : '');
     const file = ((/url\("?([^")]+)"?\)/.exec(shown) || [])[1] || '').replace(/-960\.webp$/, '.webp');
-    const cat = featured?.categories?.[0] || null;
+    // Same rule as web/src/lib/ambiance.ts: the first category, else the server's heroCategory when the channel carries it.
+    const c0 = featured?.categories?.[0] || null;
+    const hc = featured?.heroCategory;
+    const cat = c0 && AMB[c0] ? c0 : hc && featured?.categories?.includes(hc) && AMB[hc] ? hc : c0;
     const want = cat && AMB[cat] ? `/ambiance/${AMB[cat]}.webp` : 'logo window';
     const faults = [];
     if (/hero\.webp/.test(shown)) faults.push(`stadium fallback /hero.webp shown (featured "${featured?.name}", category ${cat})`);

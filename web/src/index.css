@@ -739,6 +739,9 @@
     flex-wrap: nowrap;
     margin-inline: calc(-1 * var(--gouttiere));
     padding-inline: var(--gouttiere);
+    /* Room for the focus ring, which a sliding row would cut above and below; the page keeps its place. */
+    padding-block: var(--anneau-l);
+    margin-block: calc(-1 * var(--anneau-l));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
