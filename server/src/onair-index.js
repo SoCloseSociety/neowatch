@@ -7,7 +7,7 @@ import { isNotable } from './notable.js';
 import { getHealth } from './health.js';
 import { headlines, crossNews } from './headlines.js';
 import { fold } from './search.js';
-import { THEMES, DISCIPLINES, disciplineLabel, disciplineOf, themeOf, stateOf, cleanTitle, isEmptyTitle, isAdultTitle, isFixture } from './onair.js';
+import { THEMES, DISCIPLINES, disciplineLabel, disciplineOf, themeOf, stateOf, cleanTitle, dropLiveLabel, isEmptyTitle, isAdultTitle, isFixture } from './onair.js';
 
 // GET /api/epg/onair   what is on now and shortly, by theme and by sport
 // GET /api/epg/trends  what the guide and today's headlines have in common
@@ -30,8 +30,7 @@ function entryOf(it, p, now, repeated) {
   if (theme !== 'news' && isAdultTitle(title, p.cat)) return null; // a news story may name the subject
   const discipline = theme === 'sports' ? disciplineOf({ title, desc: p.desc, category: p.cat, channel: it.name }) : null;
   const state = stateOf({ title: p.title, desc: p.desc, start: p.start, now, theme, channel: it.name, seenBefore: theme === 'sports' && repeated(p) });
-  // The state already says it: "Live: Roma - Juventus" reads "Roma - Juventus".
-  if (state === 'live') title = title.replace(/^\s*(?:live|direct|en direct|diretta|en vivo)\s*[:|–-]\s*(?=\S)/i, '');
+  if (state === 'live') title = dropLiveLabel(title);
   return { it, title, start: p.start, stop: p.stop || null, theme, discipline, state, fixture: theme === 'sports' && isFixture(title) };
 }
 

@@ -329,3 +329,9 @@ animations only, content never overflows its card, first row inside the first sc
 
 ### Review
 Checked with Sentinel House's own `rechercher_neowatch()` against prod and this branch: 10 queries of 10 fixed.
+
+### Projector tour, 29/12/2026 00:49-00:58 (Girotiere)
+- [x] Seen on screen: Home rows, Search by remote, Sports, Categories, Music, BFM TV sheet; Bloomberg TV, Golf Channel and Red Bull TV play with a picture; BACK from the player returns to the same card.
+- [x] Fixed here: a live title no longer repeats "(LIVE)" (`dropLiveLabel`), "Football America!" is American football. All server suites pass (onair 109). NOT deployed yet.
+- [ ] Sent to the Sentinel House session: BACK closes the app from a category, the sheet and Home; the UK put first in a French house; two logos with black ink.
+- [ ] Not seen: My channels and News tabs on this tour, following a channel, voice, sound by ear, the neosamui house.

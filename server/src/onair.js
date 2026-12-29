@@ -50,7 +50,7 @@ export const disciplineLabel = (id, lang) => LABELS[id]?.[LANG_AT[lang] ?? 0] ||
 const SPORT_WORDS = [
   [null, /\bstrongman\b/], // "Strongman Champions League" is no football
   ['poker', /\b(poker|pokergo|wpt)\b|покер/], // before motorsport: "WPT Grand Prix de Paris"
-  ['americanfootball', /\b(nfl|super bowl|american football|football americain|college football|cfl|pac 12|acc digital|big ten)\b/],
+  ['americanfootball', /\b(nfl|super bowl|american football|football america|football americain|college football|cfl|pac 12|acc digital|big ten)\b/],
   ['rugby', /\b(rugby|top 14|six nations|sei nazioni|tournoi des 6 nations|pro d2|nrl)\b|регби/],
   ['handball', /\b(handball|hand ball|handbold|handboll|ehf|pallamano|balonmano)\b|гандбол/],
   ['volleyball', /\b(volley|volleyball|pallavolo|voleibol|voley)\b|волейбол/],
@@ -166,6 +166,14 @@ export function cleanTitle(title) {
   s = s.replace(/\s*-\s*(?:stag\.?\s*\d+\s*)?ep\.?\s*\d+(?:\s*-.*)?$/i, '');
   s = s.replace(/\s*-\s*stag\.?\s*\d+\s*$/i, '');
   return s.replace(/^[\s-]+|[\s-]+$/g, '');
+}
+
+// "(LIVE) Bronco Studios" next to a Live badge says it twice. Only for a programme whose
+// state is 'live': "Queen (Live)" is the name of a concert.
+const LIVE_LABEL = /^\s*(?:live|direct|en direct|diretta|en vivo)\s*[:|–-]\s*(?=\S)|[([]\s*(?:live|direct|en direct|diretta|in diretta|direkt|en vivo|en directo|ao vivo)\s*[)\]]/giu;
+export function dropLiveLabel(title) {
+  const s = String(title || '').replace(LIVE_LABEL, ' ').replace(/\s+/g, ' ').replace(/^[\s:-]+|[\s:-]+$/g, '');
+  return isEmptyTitle(s) ? title : s;
 }
 
 // Titles that name no programme: nothing to show for them.

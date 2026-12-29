@@ -1,7 +1,7 @@
 // "On air now" and "In the news": what a guide programme is, and what may be recommended.
 // Pure modules (server/src/onair.js, freecheck.js, headlines.js), no server, no network.
 //   node test/onair-test.mjs
-import { themeOf, disciplineOf, stateOf, cleanTitle, isEmptyTitle, isAdultTitle, isFixture, DISCIPLINES, disciplineLabel } from '../server/src/onair.js';
+import { themeOf, disciplineOf, stateOf, cleanTitle, dropLiveLabel, isEmptyTitle, isAdultTitle, isFixture, DISCIPLINES, disciplineLabel } from '../server/src/onair.js';
 import { isFreeBroadcast, isPayBrand } from '../server/src/freecheck.js';
 import { parseFeed, namesOf, crossNews } from '../server/src/headlines.js';
 
@@ -27,7 +27,7 @@ for (const [title, want, more] of [
   ['Ligue 1 : Lyon - Marseille', 'football'], ['Calcio Campionato Italiano Serie A', 'football'], ['Футбол. Чемпионат России', 'football'], ['Boston Celtics - Miami Heat', 'basketball', { category: 'Sport/Basket' }],
   ['Tennis ATP: Season Review Show', 'tennis'], ['GP Italia: Gara', 'motor', { category: 'Sport/Motori' }], ['L’année F1 2026', 'motor'], ['Top 14 : Toulouse - Toulon', 'rugby'], ['MMA : UFC Classiques', 'combat'],
   ['NFL: Chiefs at Bills', 'americanfootball'], ['Biathlon Weltcup', 'winter'], ['Хоккей. Матч', 'hockey'], ['Extra Time with Paul Ross', null], ['Week-end', 'motor', { channel: 'ACI Sport TV' }], ['Studio', 'tennis', { channel: 'SuperTennis' }],
-  ['EHF Men\'s Champions League: GOG vs Kielce', 'handball'], ['Strongman Champions League: Dubai', null], ['Studio 42 with Bob Costas', 'baseball', { channel: 'MLB' }], ['Bob: Weltcup', 'winter'], ['World Poker Tour: WPT Grand Prix de Paris', 'poker'], ['Grand Prix de Monaco', 'motor'], ['SailGP Highlights', 'sailing', { channel: 'Red Bull TV' }], ['Football: Oregon State vs. Fresno State', 'americanfootball', { channel: 'Pac-12 Insider' }],
+  ['EHF Men\'s Champions League: GOG vs Kielce', 'handball'], ['Strongman Champions League: Dubai', null], ['Studio 42 with Bob Costas', 'baseball', { channel: 'MLB' }], ['Bob: Weltcup', 'winter'], ['World Poker Tour: WPT Grand Prix de Paris', 'poker'], ['Grand Prix de Monaco', 'motor'], ['Football America!', 'americanfootball', { channel: 'DraftKings Network' }], ['Football: PSG vs Lens', 'football'], ['SailGP Highlights', 'sailing', { channel: 'Red Bull TV' }], ['Football: Oregon State vs. Fresno State', 'americanfootball', { channel: 'Pac-12 Insider' }],
 ]) is(disciplineOf({ title, ...more }), want, `sport of "${title}"`);
 is(DISCIPLINES.every((d) => ['en', 'fr', 'ru'].every((l) => disciplineLabel(d, l))), true, 'every sport has its name in three languages');
 is(disciplineLabel('football', 'de') === 'Football' && disciplineLabel(null, 'fr') === null, true, 'unknown language falls back to English, no sport has no label');
@@ -44,6 +44,11 @@ for (const [title, want, more] of [
 is(cleanTitle('Stag. 2026 - Report'), 'Report', 'season prefix removed');
 is(cleanTitle('Calcio Campionato Italiano Serie A - Ep. 48 -'), 'Calcio Campionato Italiano Serie A', 'episode suffix removed');
 is(cleanTitle('Ep. 11 - Enrico Vanzina'), 'Enrico Vanzina', 'episode prefix removed');
+is(dropLiveLabel('(LIVE) Bronco Studios'), 'Bronco Studios', 'the Live badge already says it');
+is(dropLiveLabel('Live: Lakers vs Celtics'), 'Lakers vs Celtics', 'leading label removed');
+is(dropLiveLabel('PSG - Lens (en direct)'), 'PSG - Lens', 'trailing label removed');
+is(dropLiveLabel('Only Live Once'), 'Only Live Once', 'a word of the title stays');
+is(dropLiveLabel('(Live) News'), '(Live) News', 'never left with an empty title');
 is(cleanTitle('Roma - Juventus'), 'Roma - Juventus', 'a fixture is left alone');
 is(['Ep.10', 'News', '(sans titre)', 'Programmes de la nuit', 'Documentario', '', 'TouchedByAKiller-feature-eng-spa'].every((t) => isEmptyTitle(t)), true, 'titles that name nothing are dropped');
 is([isEmptyTitle('Sky News', 'Sky News HD'), isEmptyTitle('RaiNews', 'Rai 2'), isEmptyTitle('Report', 'Rai 3'), isEmptyTitle('24')], [true, true, false, false], 'so is the name of the channel itself');
