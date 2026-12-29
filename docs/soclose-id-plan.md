@@ -7,16 +7,18 @@ Nothing exists on our side yet and nothing was created on id.soclose.co. Owner o
 ## To settle first
 1. **Production cannot reach the provider.** Measured on 29/12: helper-vps resolves id.soclose.co to
    10.8.0.1 but the connection fails (no mesh interface on that host). The code exchange and the key
-   list are read server side, so one of these is needed:
-   - A (recommended): helper-vps joins the mesh, allowed to reach only id.soclose.co:443.
-   - B: a small relay on the hub for `/token` and `/jwks.json` only.
+   list are read server side. Chosen for every app of that host, waiting for the owner's yes
+   (`coordination/socle-apps/CONNEXION-SOCLOSE.md` section 4): the hub's nginx admits 212.227.202.92 on
+   `/token`, `/jwks.json` and the discovery document only, and helper-vps maps id.soclose.co to the hub's
+   public address (one line in `/etc/hosts` for our systemd service).
+   Not the mesh: that host carries public client sites, a break-in there would land on the private network.
 2. NEOWATCH is a public site and the provider answers only on the SoClose network. The button shows
    only when the server says it is on, and says plainly when the network is missing. The email login stays.
 
 ## Client to register (by the SoClose ID lane)
 - Client `neowatch`, PKCE S256, DPoP, scope `openid profile`, `login_max_age` 86400.
 - Redirect address: `https://neowatch.soclose.co/auth/soclose/callback` (the only one).
-- Caller to allow on `/token`: the mesh address of helper-vps (A) or the relay (B). No Docker network: systemd service.
+- Caller to allow on `/token`: 212.227.202.92. No Docker network: systemd service.
 
 ## Server (`server/src/soclose.js` + a few lines in `auth.js`)
 - `GET /api/auth/soclose/config`: on or off. `POST /start`: state, nonce, verifier kept 10 min. `POST /callback`:
