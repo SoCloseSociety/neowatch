@@ -332,15 +332,17 @@ Checked with Sentinel House's own `rechercher_neowatch()` against prod and this 
 
 ### Projector tour, 29/12/2026 00:49-00:58 (Girotiere)
 - [x] Seen on screen: Home rows, Search by remote, Sports, Categories, Music, BFM TV sheet; Bloomberg TV, Golf Channel and Red Bull TV play with a picture; BACK from the player returns to the same card.
-- [x] Fixed here: a live title no longer repeats "(LIVE)" (`dropLiveLabel`), "Football America!" is American football. All server suites pass (onair 109). NOT deployed yet.
+- [x] Fixed here: a live title no longer repeats "(LIVE)" (`dropLiveLabel`), "Football America!" is American football. All server suites pass (onair 109). Deployed 29/12 04:44Z.
 - [ ] Sent to the Sentinel House session: BACK closes the app from a category, the sheet and Home; the UK put first in a French house; two logos with black ink.
 - [ ] Not seen: My channels and News tabs on this tour, following a channel, voice, sound by ear, the neosamui house.
 
 ### Shared app standard, phase 1: closed Fold 360 x 840 (29/12/2026)
 - [x] Captures of 12 pages and 27 popups / states (normal, empty, error, long, keyboard, offline, 280 px), no page overflow, no fault in `verify-design` (formats `fold`, `foldopen` added).
 - [x] Dock = four doors + Menu; popups = bottom sheets; filters = one sliding row; Premium strip and duplicate footer links off phones; guide titles stay in sight; dark logos readable in the guide; no "0 channels" on an error; the dock leaves room to the keyboard.
-- [x] web-behaviour 33/33 (new `phone`), e2e 15/15. NOT deployed.
+- [x] web-behaviour 33/33 (new `phone`), e2e 15/15. Deployed 29/12/2026 04:44Z (f153f88, app code = b0e3db1, owner go-ahead); e2e on production 15/15, live files identical to the build.
 - [x] Text x 1.3 at 360 and 280 px: no overflow; the empty hero grows with its text, doors stay on one line. (The Android shell pins textZoom to 100 and the app has no text-size setting: nothing enlarges it today.)
 - [x] SoClose sign-in: plan in `docs/soclose-id-plan.md`. Blocker: helper-vps cannot reach id.soclose.co.
 - [ ] Later: open Fold side rail (phase 2), real device check after the deploy. Icon: kept.
-- [ ] Safety net: `users.json` (accounts) has no scheduled backup on helper-vps; Node 20 and Ubuntu 20.04 are past end of life.
+- [x] Safety net (owner go-ahead 29/12): accounts encrypted every night on the server, fetched to senti4 and reopened (`scripts/backup/README.md`). First copy: 120 accounts, restored in a temp folder; broken, old and unreadable copies are refused.
+- [x] Guide of 29/12: 852 channels, 43 388 programmes, no source failed; 779 catalogue channels have a guide (730 before).
+- [ ] Node 20 and Ubuntu 20.04 on helper-vps are past end of life.
