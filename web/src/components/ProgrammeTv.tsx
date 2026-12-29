@@ -65,9 +65,9 @@ export function ProgrammeTv() {
   const shownFor = useRef('');
   const [busy, setBusy] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [labelW, setLabelW] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? LABEL_W_PHONE : LABEL_W));
+  const [labelW, setLabelW] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 600 ? LABEL_W_PHONE : LABEL_W));
   useEffect(() => {
-    const onResize = () => setLabelW(window.innerWidth < 640 ? LABEL_W_PHONE : LABEL_W);
+    const onResize = () => setLabelW(window.innerWidth < 600 ? LABEL_W_PHONE : LABEL_W);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -199,7 +199,7 @@ export function ProgrammeTv() {
   return (
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-[1760px] px-[var(--gouttiere)] pb-12 pt-4">
-        <button type="button" onClick={back} className={btnClass('quiet', { className: 'mb-3 px-3 max-[599px]:hidden' })} aria-label={t('detail.back')}>
+        <button type="button" onClick={back} className={btnClass('quiet', { className: 'retour-porte mb-3 px-3' })} aria-label={t('detail.back')}>
           <ArrowLeft size={16} aria-hidden="true" /> {t('detail.back')}
         </button>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -209,7 +209,7 @@ export function ProgrammeTv() {
             </h1>
             <p className="mb-0 mt-1 text-sous text-ink-2 max-[599px]:hidden">{t('pages.guide.subtitle')}</p>
           </div>
-          {enabled && <div className="glisse flex w-full flex-wrap gap-2 sm:w-auto max-[599px]:w-[calc(100%+2*var(--gouttiere))]">
+          {enabled && <div className="glisse flex w-auto flex-wrap gap-2">
             <label className="sr-only" htmlFor="guide-country">{t('pages.guide.country')}</label>
             <select id="guide-country" value={country} onChange={(e) => setFilter('country', e.target.value)} className="input w-auto max-w-[calc(200px*var(--ech,1))] sm:w-56 sm:max-w-none">
               <option value="">{t('programme.allCountries')}</option>

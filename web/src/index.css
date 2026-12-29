@@ -5,7 +5,7 @@
 /* ============================================================================
  * NEOWATCH tokens: the Sentinel TV OS language (DESIGN-SPEC section 1).
  * Lunaire on :root (default), Doux on :root[data-theme="doux"], the phone
- * scale under 760 px, the 10-foot scale on :root[data-tv].
+ * scale under 600 px, the rail scale from 600 to 1099 px, the 10-foot scale on :root[data-tv].
  * The shared names keep charte.css values byte for byte:
  *   node test/verify-design.mjs --tokens <SentinelHouse>/.../ui/charte.css
  * Rules: no literal colour or text px outside these token blocks; text never
@@ -117,7 +117,10 @@
   --pastille-h: 24px;
   --panneau-l: min(520px, 42vw);
   --menu-l: 240px;
-  --dock-h: calc(68px + env(safe-area-inset-bottom, 0px));
+  /* What the doors take: nothing on a computer, a bar at the bottom of a phone, a rail
+     at the left of an unfolded one (Dock.tsx); --dock-h also holds the system bar. */
+  --rail-l: 0px;
+  --dock-h: env(safe-area-inset-bottom, 0px);
   /* The top bar's full height (its row + the safe-area padding of the header rule
      below), and how much of it lies over the page: the Home hero runs under the bar
      (lib: TopBar sets data-barre="image"), every other page starts below it. */
@@ -197,8 +200,9 @@
   --plaque-encre-3: #bbb1a4;
 }
 /* The phone: the same scale, at arm's length (charte.css section 3). */
-@media (max-width: 760px) {
+@media (max-width: 599px) {
   :root {
+    --dock-h: calc(68px + env(safe-area-inset-bottom, 0px));
     --ts-geant: calc(48px * var(--ech, 1));
     --ts-titre: calc(28px * var(--ech, 1));
     --ts-titre-2: calc(22px * var(--ech, 1));
@@ -218,6 +222,30 @@
     --panneau-l: 100%;
     --focus-echelle: 1;
   }
+}
+/* The phone unfolded, a tablet: the doors on a rail, margins of 24, panels of 380. */
+@media (min-width: 600px) and (max-width: 1099px) {
+  :root:not([data-tv]) {
+    --rail-l: 120px;
+    --ts-geant: calc(48px * var(--ech, 1));
+    --ts-titre: calc(28px * var(--ech, 1));
+    --ts-titre-2: calc(22px * var(--ech, 1));
+    --ts-rangee: calc(18px * var(--ech, 1));
+    --ts-saisie: max(16px, calc(16px * var(--ech, 1)));
+    --gouttiere: 24px;
+    --ecart-rangees: 26px;
+    --ecart-cartes: 12px;
+    --carte-l: 240px;
+    --carte-l-large: 300px;
+    --btn-h: 44px;
+    --avatar: 44px;
+    --panneau-l: 380px;
+    --focus-echelle: 1;
+  }
+}
+/* A short window (a phone on its side): the icons alone. */
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 480px) {
+  :root:not([data-tv]) { --rail-l: 64px; }
 }
 @media (pointer: coarse) {
   :root { --btn-h: 44px; }
@@ -635,9 +663,9 @@
     color: var(--encre-image);
     text-shadow: var(--ombre-texte-ciel);
   }
-  /* The hero art (right 62 % from 640 px) fades in from its left edge: no seam
+  /* The hero art (right 62 % from 600 px) fades in from its left edge: no seam
      where the picture starts, under the transparent top bar. Alpha mask only. */
-  @media (min-width: 640px) {
+  @media (min-width: 600px) {
     .fondu-gauche {
       -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
       mask-image: linear-gradient(90deg, transparent 0, #000 28%);
@@ -731,12 +759,52 @@
   text-decoration-line: none;
 }
 
-/* ── Phone (under 600 px): one row of filters that slides, popups as sheets
-   stuck to the bottom, as high as their content (shared app standard, SOCLE.md). ── */
-.glisse > * { flex-shrink: 0; }
+/* ── The doors under 1100 px (Dock.tsx) and the room the page leaves them ─────────── */
+.cadre { margin-left: var(--rail-l); }
+/* Player and Multi-view cover the whole screen, the bars of the system included. */
+.plein { padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); }
+.dock { display: flex; }
+.dock-mot { white-space: nowrap; }
 @media (max-width: 599px) {
-  .glisse {
+  .dock {
+    inset: auto 0 0;
+    gap: 4px;
+    height: var(--dock-h);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top-width: 1px;
+  }
+}
+@media (min-width: 600px) and (max-width: 1099px) {
+  .dock {
+    inset: 0 auto 0 0;
+    width: var(--rail-l);
+    flex-direction: column;
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 8px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-right-width: 1px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+  .dock-porte { flex: none; width: 100%; min-height: 58px; font-size: 13px; }
+  .dock-mot { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
+  :root:not([data-tv]) .titre-grille { font-size: var(--ts-titre); line-height: 1.2; }
+  .dock-fil { top: calc(50% - 16px); left: 0; width: 3px; height: 32px; }
+}
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 480px) {
+  .dock { gap: 2px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: 4px; }
+  .dock-porte { min-height: 44px; }
+  .dock-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ── Under 1100 px: one row of filters that slides. Popups: under 600 px sheets stuck to
+   the bottom, as high as their content (shared app standard, SOCLE.md); from 600 px a
+   panel of 380 px at the right, full height. ── */
+.glisse > * { flex-shrink: 0; }
+@media (max-width: 1099px) {
+  :root:not([data-tv]) .glisse {
     flex-wrap: nowrap;
+    width: calc(100% + 2 * var(--gouttiere));
     margin-inline: calc(-1 * var(--gouttiere));
     padding-inline: var(--gouttiere);
     /* Room for the focus ring, which a sliding row would cut above and below; the page keeps its place. */
@@ -747,6 +815,34 @@
     scrollbar-width: none;
   }
   .glisse::-webkit-scrollbar { display: none; }
+  :root:not([data-tv]) .retour-porte { display: none; } /* its door is in sight */
+  :root:not([data-tv]) .feuille-tete { position: sticky; top: 0; z-index: 2; background: var(--surface-panneau); }
+}
+@media (min-width: 600px) and (max-width: 1099px) {
+  :root:not([data-tv]) .voile {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 0;
+    overflow: hidden;
+  }
+  :root:not([data-tv]) .feuille {
+    width: var(--panneau-l);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* The bars of the system stay clear: borders of the panel's own colour. */
+    border: 0 solid var(--surface-panneau);
+    border-top-width: env(safe-area-inset-top, 0px);
+    border-bottom-width: env(safe-area-inset-bottom, 0px);
+    border-radius: 0;
+    background: var(--surface-panneau);
+    box-shadow: var(--ombre-panneau);
+  }
+}
+@media (max-width: 599px) {
   /* Rows closer together: the track keeps the room of the focus ring, no more. */
   .row-track { padding-top: calc(var(--anneau-l) + 3px); padding-bottom: var(--anneau-l); }
   [data-hero] + .row { margin-top: 16px; }
@@ -772,7 +868,6 @@
     border-radius: 999px;
     background: var(--line-strong);
   }
-  .feuille-tete { position: sticky; top: 0; z-index: 2; background: var(--surface-panneau); }
 }
 /* The phone keyboard is open: the room goes to what is being typed. */
 @media (max-width: 599px) and (max-height: 560px) {

@@ -676,15 +676,15 @@ function RowSkeletons() {
 type FooterLink = { label: string; onClick?: () => void; href?: string };
 function FooterCol({ title, links, className }: { title: string; links: FooterLink[]; className?: string }) {
   return (
-    <div className={clsx('flex flex-col items-start gap-2.5 max-[599px]:gap-0', className)}>
+    <div className={clsx('flex flex-col items-start gap-2.5 max-[1099px]:gap-0 [:root[data-tv]_&]:gap-2.5', className)}>
       <p className="overline m-0 mb-0.5">{title}</p>
       {links.map((l) =>
         l.href ? (
-          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-sous text-ink-2 hover:text-ink max-[599px]:inline-flex max-[599px]:min-h-[var(--cible-doigt)] max-[599px]:items-center">
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-sous text-ink-2 hover:text-ink max-[1099px]:inline-flex max-[1099px]:min-h-[44px] max-[1099px]:items-center [:root[data-tv]_&]:min-h-0">
             {l.label}
           </a>
         ) : (
-          <button key={l.label} type="button" onClick={l.onClick} className="text-left text-sous text-ink-2 hover:text-ink max-[599px]:min-h-[var(--cible-doigt)]">
+          <button key={l.label} type="button" onClick={l.onClick} className="text-left text-sous text-ink-2 hover:text-ink max-[1099px]:min-h-[44px] [:root[data-tv]_&]:min-h-0">
             {l.label}
           </button>
         )

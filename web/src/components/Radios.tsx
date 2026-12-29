@@ -250,7 +250,7 @@ export function Radios() {
         ) : (
           <>
             <p className="meta mb-3">{t.n('count.stations', filtered.length)}</p>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3">
               {filtered.map((s) => {
                 const active = current?.id === s.id;
                 const label = active ? `${t('radio.stop')} · ${s.name}` : s.name;
@@ -302,7 +302,7 @@ export function Radios() {
         onError={() => { if (!hlsRef.current && currentRef.current) onFailRef.current(); }}
       />
       {current && (
-        <div className="glass fixed inset-x-0 bottom-[var(--dock-h)] z-40 border-x-0 border-b-0 px-[var(--gouttiere)] py-3 min-[1100px]:bottom-0 [:root[data-tv]_&]:bottom-0">
+        <div className="glass fixed left-[var(--rail-l)] right-0 bottom-[var(--dock-h)] z-40 border-x-0 border-b-0 px-[var(--gouttiere)] py-3 min-[1100px]:bottom-0 [:root[data-tv]_&]:bottom-0">
           <div className="mx-auto flex w-full max-w-[1100px] items-center gap-3" role="status" aria-live="polite">
             {playState === 'loading' || playState === 'stalled' ? <Spinner className="shrink-0" /> : <Volume2 size={18} className="shrink-0 text-ink-2" aria-hidden="true" />}
             <div className="min-w-0 flex-1">

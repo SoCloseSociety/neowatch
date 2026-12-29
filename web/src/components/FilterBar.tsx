@@ -47,7 +47,7 @@ export function FilterBar() {
   return (
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-surface/95 px-[var(--gouttiere)] py-3 backdrop-blur-xl [:root[data-tv]_&]:backdrop-blur-none">
       <div className="min-w-0 flex-1 sm:flex-none">
-        <h1 className="m-0 truncate text-rangee font-semibold text-ink" translate={q ? 'no' : undefined}>
+        <h1 className="m-0 titre-grille truncate text-rangee font-semibold text-ink" translate={q ? 'no' : undefined}>
           {title}
         </h1>
         <Meta
@@ -58,7 +58,7 @@ export function FilterBar() {
         />
       </div>
 
-      <div className="glisse flex w-full flex-wrap items-center gap-2 max-[599px]:w-[calc(100%+2*var(--gouttiere))] sm:ml-auto sm:w-auto">
+      <div className="glisse ml-auto flex w-auto flex-wrap items-center gap-2">
         {meta && (
           <>
             <select

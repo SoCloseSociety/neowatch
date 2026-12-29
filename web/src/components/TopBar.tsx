@@ -248,7 +248,7 @@ export function TopBar() {
       <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-0 border-b border-line bg-surface/90 backdrop-blur-xl transition-opacity duration-d2', onImage ? 'opacity-0' : 'opacity-100')} />
       <div className={clsx('relative mx-auto flex h-[var(--entete-h)] w-full items-center gap-3 px-[var(--gouttiere)]', overlay || isTV() ? 'max-w-none' : 'max-w-[1760px]')}>
         {/* Brand + status point */}
-        <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1 max-[599px]:min-h-[var(--cible-doigt)]" title={t('shell.home')}>
+        <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1 max-[1099px]:min-h-[44px]" title={t('shell.home')}>
           <BrandMark className="text-ink" short={narrow && (searchFocus || !!local)} />
         </button>
         {/* Gives way first: the search box keeps its room (TV scale, long languages). */}
@@ -257,7 +257,7 @@ export function TopBar() {
         </div>
 
         {/* The doors (computer, TV). Under 1100 px they left the search box 2 px of text on a
-            tablet or an unfolded phone: those use the Dock (same width in Dock, App, Radios). */}
+            tablet or an unfolded phone: those use the rail of the Dock (same width in Dock, App, Radios). */}
         <nav aria-label={t('shell.mainNav')} className="hidden items-center gap-1 min-[1100px]:flex [:root[data-tv]_&]:flex">
           {NAV.map((n) => (
             <NavLink
@@ -370,8 +370,8 @@ export function TopBar() {
             {t('top.login')}
           </button>
         )}
-        {/* Under 1100 px the Dock's Menu replaces the avatar (one way in). */}
-        <div className={clsx('relative shrink-0', !isTV() && 'max-[1099px]:hidden')}>
+        {/* Under 600 px the Dock's Menu replaces the avatar (one way in). */}
+        <div className={clsx('relative shrink-0', !isTV() && 'max-[599px]:hidden')}>
           <button
             type="button"
             data-avatar=""

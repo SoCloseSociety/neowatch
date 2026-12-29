@@ -154,7 +154,7 @@ export function Pricing() {
         ) : failed || !data ? (
           <p className="rounded-field border border-line px-4 py-6 text-center text-sous text-ink-2">{t('pages.pricing.loadFailed')}</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 min-[1100px]:grid-cols-2 [:root[data-tv]_&]:grid-cols-2">
             {data.plans.map((p) => {
               const isPremiumPlan = p.id === 'premium';
               const mine = isPremiumPlan ? premium : !premium;

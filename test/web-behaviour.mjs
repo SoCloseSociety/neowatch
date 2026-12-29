@@ -66,7 +66,7 @@ const T = {
     const menu = page.locator('nav.dock [data-avatar]');
     const sheet = page.locator('[data-layer="avatar"]');
     await menu.waitFor();
-    const w = await page.locator('nav.dock a, nav.dock button').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().width));
+    const w = await page.locator('nav.dock a:visible, nav.dock button:visible').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().width));
     check('the phone dock has five equal doors', w.length === 5 && Math.max(...w) - Math.min(...w) <= 1, w);
     await menu.click();
     const box = await sheet.boundingBox();
@@ -90,6 +90,39 @@ const T = {
     await page.waitForSelector('[data-card]');
     const row = await page.locator('.glisse').first().evaluate((e) => ({ h: e.getBoundingClientRect().height, slides: e.scrollWidth > e.clientWidth, page: document.documentElement.scrollWidth }));
     check('the filters are one row that slides, the page does not', row.h <= 56 && row.slides && row.page === 360, row);
+    await ctx.close();
+  },
+  // The Fold open (752 x 835): the doors on a rail, no Menu, popups in a panel at the right.
+  async unfolded() {
+    const { ctx, page } = await open({ viewport: { width: 752, height: 835 }, isMobile: true, hasTouch: true });
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 40, bottom: 48 } });
+    await page.goto(BASE);
+    const doors = page.locator('nav.dock a:visible, nav.dock button:visible');
+    await doors.first().waitFor();
+    const names = (await doors.allInnerTexts()).map((x) => x.trim());
+    check('the rail has seven doors by name, no Menu', names.join() === 'Live TV,Guide,Movies,Radio,My list,Multi-view,Settings', names);
+    const rail = await page.locator('nav.dock').boundingBox();
+    check('the rail is 120 px wide, full height', rail.x === 0 && rail.width === 120 && rail.height === 835, rail);
+    const panel = page.locator('.feuille');
+    const right = async (what) => {
+      const b = await panel.boundingBox();
+      check(`${what} opens in a panel of 380 px at the right`, !!b && b.x === 372 && b.width === 380 && b.height === 835, b);
+      const url = page.url();
+      await page.evaluate(() => window.__nwBack());
+      await sleep(400);
+      check(`Back closes ${what}, the page stays`, await panel.count() === 0 && page.url() === url);
+    };
+    await page.locator('nav.dock').getByRole('button', { name: 'Settings' }).click();
+    await right('Settings');
+    await page.locator('header [data-avatar]').click();
+    await right('the account menu');
+    await page.locator('nav.dock').getByRole('link', { name: 'My list' }).click();
+    check('My list is the only door lit', await page.locator('nav.dock [aria-current="page"]').allInnerTexts().then((l) => l.join().trim()) === 'My list');
+    await page.goto(`${BASE}/?cat=news`);
+    await page.waitForSelector('[data-card]');
+    const row = await page.locator('.glisse').first().evaluate((e) => ({ h: e.getBoundingClientRect().height, slides: e.scrollWidth > e.clientWidth, page: document.documentElement.scrollWidth, bottom: document.querySelector('main').getBoundingClientRect().bottom }));
+    check('the filters are one row that slides, the page ends above the taskbar', row.h <= 56 && row.slides && row.page === 752 && row.bottom <= 787, row);
     await ctx.close();
   },
   // Seen on the owner's Fold (29/12/2026): a grey bar took 10 px off every page, the third

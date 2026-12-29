@@ -53,7 +53,7 @@ export function Preferences() {
         ) : (
           <div className="flex-1 overflow-y-auto p-[var(--pad-panneau)]">
             <h3 className="m-0 mb-2 text-libelle font-semibold text-ink-2">{t('pages.prefs.home')}</h3>
-            <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mb-6 grid grid-cols-1 gap-2 min-[1100px]:grid-cols-3 [:root[data-tv]_&]:grid-cols-3">
               <select aria-label={t('prefs.catAll')} value={prefs.home.category || ''} onChange={(e) => setHome({ category: e.target.value || null, foot: false })} className="input">
                 <option value="">{t('prefs.catAll')}</option>
                 {categories.map((c) => (

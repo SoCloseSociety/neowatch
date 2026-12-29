@@ -17,6 +17,8 @@ export default {
   ],
   theme: {
     extend: {
+      // One threshold for the whole app: the phone ends at 600 px (index.css, Dock).
+      screens: { sm: '600px' },
       colors: {
         ink: rgbVar('--ink'),
         'ink-2': rgbVar('--ink-2'),

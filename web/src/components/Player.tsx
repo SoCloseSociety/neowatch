@@ -266,7 +266,7 @@ export function Player({ channel }: { channel: Channel }) {
       role="dialog"
       aria-modal="true"
       aria-label={channel.name}
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--e-fond)] animate-fade-in"
+      className="plein fixed inset-0 z-50 flex flex-col bg-[var(--e-fond)] animate-fade-in"
     >
       {/* Top: close, overline, name, now / next */}
       <div className="flex items-start gap-3 border-b border-line bg-[var(--bg-1)] px-[var(--gouttiere)] py-3">

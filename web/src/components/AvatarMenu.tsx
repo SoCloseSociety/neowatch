@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useUI, toast } from '@/store/uiStore';
 import { useAuth } from '@/store/authStore';
 import { useCatalog } from '@/store/catalogStore';
@@ -15,8 +15,8 @@ import { Pill } from './ui';
 
 // The avatar menu (spec 2.1): everything that is not a door. Opened from the
 // top bar; it is a layer (spatialNav): Back / Escape close it, the D-pad stays
-// inside, the focus goes back to the avatar. Under 1100 px the Dock's Menu opens it, as a
-// sheet at the bottom (a portal: the bars' backdrop filter would contain a fixed child).
+// inside, the focus goes back to the avatar. Under 1100 px it is a
+// sheet: at the bottom of a phone (the Dock's Menu), at the right of an unfolded one (a portal: the bars' backdrop filter would contain a fixed child).
 
 function Item({ children, onSelect, autoFocus, danger }: { children: ReactNode; onSelect: () => void; autoFocus?: boolean; danger?: boolean }) {
   return (
@@ -64,6 +64,8 @@ export function AvatarMenu() {
   }, [open, setOpen]);
 
   if (!open) return null;
+  // On the rail (600 px and up) My list, Multi-view and Settings are doors already.
+  const phone = !isTV() && !!window.matchMedia?.('(max-width: 599px)').matches;
   const sheet = !isTV() && !!window.matchMedia?.('(max-width: 1099px)').matches;
 
   const close = () => setOpen(false);
@@ -88,6 +90,14 @@ export function AvatarMenu() {
         sheet ? 'feuille w-full max-w-md rounded-card' : 'absolute right-0 top-[calc(100%+10px)] z-50 w-[var(--menu-l)] min-w-[240px] rounded-card'
       )}
     >
+      {sheet && !phone && (
+        <div className="feuille-tete mb-1 flex items-center gap-2 pl-3">
+          <h2 className="m-0 min-w-0 flex-1 text-titre2 font-semibold text-ink">{t('top.account')}</h2>
+          <button type="button" onClick={close} aria-label={t('common.close')} title={t('common.close')} className="btn btn-quiet btn-icon">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {user && (
         <div className="mb-1 border-b border-line px-3 pb-2.5 pt-2">
           <p translate="no" className="truncate text-sous font-semibold text-ink">
@@ -107,7 +117,7 @@ export function AvatarMenu() {
           {t('top.login')}
         </Item>
       )}
-      {(user || sheet) && (
+      {(sheet ? phone : user) && (
         <Item
           autoFocus={!!user}
           onSelect={() => {
@@ -119,7 +129,7 @@ export function AvatarMenu() {
           {t('menu.myList')}
         </Item>
       )}
-      {sheet && (
+      {phone && (
         <Item onSelect={then(openMulti)}>
           {t('nav.multi')}
           {multiCount > 0 && <span className="ml-auto font-mono text-meta text-ink-2">{fmtNum(multiCount)}</span>}
@@ -132,7 +142,7 @@ export function AvatarMenu() {
       )}
       {user && <Item onSelect={then(() => ui.setAccount(true))}>{t('top.account')}</Item>}
       {!insideTvShell() && <Item onSelect={then(() => ui.setInstall(true))}>{t('menu.install')}</Item>}
-      <Item onSelect={then(() => ui.setSettings(true))}>{t('menu.settings')}</Item>
+      {(phone || !sheet) && <Item onSelect={then(() => ui.setSettings(true))}>{t('menu.settings')}</Item>}
       {isAdmin && <Item onSelect={go('/admin')}>{t('menu.admin')}</Item>}
 
       {/* On the sheet the language lives in Settings only. */}

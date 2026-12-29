@@ -128,7 +128,7 @@ export function Login() {
                       role="tab"
                       aria-selected={mode === m}
                       onClick={() => { setMode(m); useAuth.setState({ error: null }); }}
-                      className={clsx('min-h-[36px] rounded-pill text-sous font-semibold', mode === m ? 'bg-[var(--bg-3)] text-ink' : 'text-ink-2')}
+                      className={clsx('min-h-[36px] max-[1099px]:min-h-[44px] rounded-pill text-sous font-semibold', mode === m ? 'bg-[var(--bg-3)] text-ink' : 'text-ink-2')}
                     >
                       {m === 'login' ? t('login.tabLogin') : t('login.tabRegister')}
                     </button>
@@ -160,7 +160,7 @@ export function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-field text-ink-3"
+                    className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-field text-ink-3"
                     aria-label={showPw ? t('login.hidePw') : t('login.showPw')}
                     title={showPw ? t('login.hidePw') : t('login.showPw')}
                   >

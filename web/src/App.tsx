@@ -368,7 +368,7 @@ function AppShell() {
   return (
     <BrowserRouter>
       <RouterBridge />
-      <div className="flex h-screen flex-col bg-surface text-ink">
+      <div className="cadre relative flex h-screen flex-col bg-surface text-ink">
         <TopBar />
         <PromoStrip />
         <div className="flex min-h-0 flex-1 flex-col pb-[var(--dock-h)] min-[1100px]:pb-0 [:root[data-tv]_&]:pb-0">

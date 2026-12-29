@@ -241,7 +241,7 @@ export function ToastHost() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[calc(var(--entete-h)+8px)] z-[80] flex flex-col items-center gap-2 px-4 sm:bottom-8 sm:top-auto"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--entete-h)+8px)] z-[80] flex flex-col items-center gap-2 px-4 sm:bottom-[calc(var(--dock-h)+32px)] sm:left-[var(--rail-l)] sm:top-auto"
     >
       {toasts.map((x) => (
         <div key={x.id} className="toast pointer-events-auto animate-fade-in">
