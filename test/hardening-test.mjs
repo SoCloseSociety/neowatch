@@ -259,6 +259,8 @@ const upstream = createServer((q, s) => {
     }
 
     // ── On air now: themes, sports, reruns, free channels only ──
+    const TENNIS = new Set(['a sport programme on air: sport, French label, live said by the guide', 'its channel is a full catalogue channel (id, name, playable)', 'what starts within three hours is in `soon`, by time', 'the sports on offer are counted', '?discipline= keeps one sport only, label in the language', 'without a theme: a mix, reruns left out']);
+    const checkAll = check;
     section('GET /api/epg/onair and /api/epg/trends');
     {
       const now = Date.now();
@@ -282,6 +284,10 @@ const upstream = createServer((q, s) => {
       if (!of(sport).length && !(await req('/api/catalog/channels?q=supertennis')).data?.total) skipped('on air sections', 'SuperTennis is not in this catalogue');
       else {
         const tennis = of(sport).find((e) => e.discipline === 'tennis');
+        // The index leaves out a channel whose stream does not answer (hideOffline): the day the
+        // real SuperTennis stream is down (403 on 29/12/2026), what leans on it cannot be judged.
+        const tennisOn = !!tennis || !!(await req('/api/catalog/channels?q=supertennis&hideOffline=1')).data?.total;
+        const check = (n, ok, d) => (tennisOn || !TENNIS.has(n) ? checkAll(n, ok, d) : skipped(n, 'the SuperTennis stream does not answer today: a channel that is off is never put forward'));
         check('a sport programme on air: sport, French label, live said by the guide', tennis?.state === 'live' && tennis?.disciplineLabel === 'Tennis' && tennis?.theme === "sports" && tennis?.title === `Zzonair ${RUN}`, JSON.stringify(tennis)?.slice(0, 200));
         check('its channel is a full catalogue channel (id, name, playable)', !!tennis?.channel?.id && !!tennis?.channel?.name && !!tennis?.channel?.url);
         check('the same title shown earlier on the channel is a rerun', of(sport).find((e) => e.discipline === 'motor')?.state === 'replay');
