@@ -120,15 +120,15 @@ export function Install() {
   const host = url.replace(/^https?:\/\//, '');
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+    <div className="voile fixed inset-0 z-[65] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="nw-install-title"
-        className="max-h-[calc(100vh-32px)] w-full max-w-[460px] overflow-y-auto rounded-card border border-line-strong bg-[var(--bg-1)] shadow-panel animate-fade-in"
+        className="feuille max-h-[calc(100vh-32px)] w-full max-w-[460px] overflow-y-auto rounded-card border border-line-strong bg-[var(--bg-1)] shadow-panel animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+        <div className="feuille-tete flex items-center gap-3 border-b border-line px-5 py-4 max-sm:py-1">
           <h2 id="nw-install-title" className="text-carte font-semibold text-ink">
             {t('install.title')}
           </h2>

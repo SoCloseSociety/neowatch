@@ -26,12 +26,12 @@ export function Preferences() {
   const categories = meta?.categories || [];
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+    <div className="voile fixed inset-0 z-[65] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="prefs-title"
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-line bg-[var(--surface-panneau)] shadow-menu animate-fade-in"
+        className="feuille flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-line bg-[var(--surface-panneau)] shadow-menu animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-2 border-b border-line p-[var(--pad-panneau)]">

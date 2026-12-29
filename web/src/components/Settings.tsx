@@ -6,7 +6,7 @@ import { useCatalog } from '@/store/catalogStore';
 import type { Filters } from '@/types';
 import { isTV } from '@/lib/device';
 import { useI18n, useT, LANGS } from '@/lib/i18n';
-import { Button, Overline, useEscapeClose } from './ui';
+import { Button, useEscapeClose } from './ui';
 
 const STYLES: { id: ThemeName; key: string }[] = [
   { id: 'lunaire', key: 'set.lunaire' },
@@ -38,18 +38,17 @@ export function Settings() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+    <div className="voile fixed inset-0 z-[60] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
+        className="feuille max-h-[88vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-5 flex items-start gap-2">
+        <div className="feuille-tete mb-5 flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <Overline>{t('menu.settings')}</Overline>
-            <h2 id="settings-title" className="m-0 mt-1 text-titre2 font-semibold text-ink">{t('set.title')}</h2>
+            <h2 id="settings-title" className="m-0 pt-2 text-titre2 font-semibold text-ink">{t('menu.settings')}</h2>
           </div>
           <Button variant="quiet" iconOnly onClick={() => setOpen(false)} aria-label={t('common.close')} title={t('common.close')} icon={<X size={18} aria-hidden="true" />} />
         </div>

@@ -17,7 +17,8 @@ const KEY = 'nw.promo.dismissed';
 // primary action. Hidden on /admin, once dismissed, and (Premium message) while
 // no payment step is open; the install tip is hidden inside the TV app.
 // On Home it is a banner between the rows (`inline`, rendered by Home.tsx) so the
-// hero and the first row keep the first screen; every other page has it under the bar.
+// hero and the first row keep the first screen; every other page has it under the bar,
+// except on a phone, where Premium lives on Home and in the Menu.
 export function PromoStrip({ inline = false }: { inline?: boolean }) {
   const { pathname } = useLocation();
   const user = useAuth((s) => s.user);
@@ -55,7 +56,7 @@ export function PromoStrip({ inline = false }: { inline?: boolean }) {
   };
 
   return (
-    <div className={clsx(inline ? 'mx-[var(--gouttiere)] mt-[var(--ecart-rangees)] rounded-card border border-line bg-[var(--bg-1)]' : 'border-b border-line bg-[var(--bg-1)]')}>
+    <div className={clsx(inline ? 'mx-[var(--gouttiere)] mt-[var(--ecart-rangees)] rounded-card border border-line bg-[var(--bg-1)]' : 'border-b border-line bg-[var(--bg-1)] max-[599px]:hidden')}>
       <div className={clsx('mx-auto flex min-h-[44px] w-full max-w-[1760px] items-center gap-3 py-1 pr-2', inline ? 'flex-wrap pl-[var(--pad-carte)] sm:flex-nowrap' : 'pl-[var(--gouttiere)]')}>
         <Pill className="hidden shrink-0 sm:inline-flex">{installTip ? t('pill.tip') : t('pill.premium')}</Pill>
         <p className={clsx('min-w-0 text-sous text-ink-2', inline ? 'm-0 flex-1 basis-[200px] py-1.5 [overflow-wrap:anywhere]' : 'truncate')}>{installTip ? t('promo.installMsg') : t('promo.premiumMsg')}</p>

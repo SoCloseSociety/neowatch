@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { clsx } from 'clsx';
 import { Play, Shuffle, CloudOff, Info, RotateCw } from 'lucide-react';
 import { api, getToken } from '@/lib/api';
 import { fetchNowNext, type NowNext } from '@/lib/epg';
@@ -407,6 +408,8 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
             <p className="m-0 text-sous text-ink-2">{t('footer.tagline')}</p>
           </div>
           <FooterCol
+            // A phone has these in the Dock and its Menu.
+            className="max-[599px]:hidden"
             title={t('footer.explore')}
             links={[
               { label: t('footer.liveNow'), onClick: () => setFilters({ ...VIEW, onlineOnly: true }) },
@@ -416,6 +419,7 @@ export function Home({ onPlay }: { onPlay: PlayFn }) {
             ]}
           />
           <FooterCol
+            className="max-[599px]:hidden"
             title={t('footer.account')}
             links={[
               { label: t('top.premium'), onClick: () => setPricing(true) },
@@ -507,7 +511,9 @@ function Hero({
       data-hero=""
       // Runs under the transparent top bar on a computer / phone (--sous-barre = the
       // bar's height there, 0 on TV): the bar's height is added, so row 1 stays put.
-      className="sur-image relative flex h-[calc(min(60vh,480px)+var(--sous-barre))] overflow-hidden sm:h-[calc(min(45vh,420px)+var(--sous-barre))] [:root[data-tv]_&]:h-[calc(600*var(--u))]"
+      className={clsx('sur-image relative flex overflow-hidden sm:h-[calc(min(45vh,420px)+var(--sous-barre))] [:root[data-tv]_&]:h-[calc(600*var(--u))]',
+        // No channel to show yet: a phone keeps its first screen for the rows (or the notice).
+        hero ? 'h-[calc(min(60vh,480px)+var(--sous-barre))]' : 'h-[calc(208px+var(--sous-barre))]')}
       style={heroStyle}
     >
       {/* Visual: the category artwork in the right 62 % ("window"), else the logo window */}
@@ -637,17 +643,17 @@ function RowSkeletons() {
 }
 
 type FooterLink = { label: string; onClick?: () => void; href?: string };
-function FooterCol({ title, links }: { title: string; links: FooterLink[] }) {
+function FooterCol({ title, links, className }: { title: string; links: FooterLink[]; className?: string }) {
   return (
-    <div className="flex flex-col items-start gap-2.5">
+    <div className={clsx('flex flex-col items-start gap-2.5 max-[599px]:gap-0', className)}>
       <p className="overline m-0 mb-0.5">{title}</p>
       {links.map((l) =>
         l.href ? (
-          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-sous text-ink-2 hover:text-ink">
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-sous text-ink-2 hover:text-ink max-[599px]:inline-flex max-[599px]:min-h-[var(--cible-doigt)] max-[599px]:items-center">
             {l.label}
           </a>
         ) : (
-          <button key={l.label} type="button" onClick={l.onClick} className="text-left text-sous text-ink-2 hover:text-ink">
+          <button key={l.label} type="button" onClick={l.onClick} className="text-left text-sous text-ink-2 hover:text-ink max-[599px]:min-h-[var(--cible-doigt)]">
             {l.label}
           </button>
         )

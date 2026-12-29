@@ -60,6 +60,37 @@ const T = {
     check('"Online only" checks the page in hand before asking for the next', lists - before <= 4, `${lists - before} lists in 5 s`);
     await ctx.close();
   },
+  async phone() {
+    const { ctx, page } = await open({ viewport: { width: 360, height: 840 }, isMobile: true, hasTouch: true });
+    await page.goto(BASE);
+    const menu = page.locator('nav.dock [data-avatar]');
+    const sheet = page.locator('[data-layer="avatar"]');
+    const w = await page.locator('nav.dock a, nav.dock button').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().width));
+    check('the phone dock has five equal doors', w.length === 5 && Math.max(...w) - Math.min(...w) <= 1, w);
+    await menu.click();
+    const box = await sheet.boundingBox();
+    check('Menu opens a sheet at the bottom, half the screen at most', !!box && Math.round(box.y + box.height) === 840 && box.height <= 420, box);
+    await page.evaluate(() => window.__nwBack());
+    await sleep(400);
+    check('Back closes the menu, the page stays', await sheet.count() === 0 && new URL(page.url()).pathname === '/');
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog');
+    const b = await dialog.boundingBox();
+    check('Settings stays under 75 % of the screen', !!b && b.height <= 631, b);
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 180, y }] });
+    await touch('touchStart', b.y + 12);
+    for (const d of [30, 60, 90, 120]) await touch('touchMove', b.y + 12 + d);
+    await touch('touchEnd');
+    await sleep(400);
+    check('dragging the grip down closes the sheet', await dialog.count() === 0);
+    await page.goto(`${BASE}/?cat=news`);
+    await page.waitForSelector('[data-card]');
+    const row = await page.locator('.glisse').first().evaluate((e) => ({ h: e.getBoundingClientRect().height, slides: e.scrollWidth > e.clientWidth, page: document.documentElement.scrollWidth }));
+    check('the filters are one row that slides, the page does not', row.h <= 52 && row.slides && row.page === 360, row);
+    await ctx.close();
+  },
   async sound() {
     const { ctx, page } = await open({ viewport: { width: 1280, height: 800 } }, (p) => p.addInitScript(() => {
       // (sound on by default is the viewer's own setting: the app starts muted without it)
@@ -198,7 +229,7 @@ const T = {
     const { ctx, page } = await open({ viewport: { width: 390, height: 844 } }, (p) => p.addInitScript((t) => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('neowatch.token', t); } }, here));
     await page.goto(`${BASE}/`);
     await page.waitForSelector('main [data-card]');
-    await page.locator('[data-avatar]').click({ timeout: 5000 });
+    await page.locator('[data-avatar]:visible').click({ timeout: 5000 });
     await page.getByRole('menuitem', { name: 'My account' }).click({ timeout: 5000 });
     await page.getByRole('button', { name: 'Sign out other devices' }).click();
     const ask = page.locator('form', { has: page.getByRole('button', { name: 'Sign them out' }) });

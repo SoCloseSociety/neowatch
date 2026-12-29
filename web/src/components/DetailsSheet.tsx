@@ -126,14 +126,14 @@ export function DetailsSheet() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="nw-details-title"
-      className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-[var(--scrim-panneau)] sm:items-center sm:p-6"
-      onMouseDown={(e) => {
+      className="voile fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-[var(--scrim-panneau)] sm:items-center sm:p-6"
+      onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
       <div
         ref={panel}
-        className="relative max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-card border border-line bg-[var(--bg-1)] shadow-menu sm:max-w-[min(820px,100%)] sm:rounded-card [:root[data-tv]_&]:max-w-[calc(1240*var(--u))]"
+        className="feuille relative max-h-[92vh] max-sm:pt-0 w-full overflow-y-auto overscroll-contain rounded-t-card border border-line bg-[var(--bg-1)] shadow-menu sm:max-w-[min(820px,100%)] sm:rounded-card [:root[data-tv]_&]:max-w-[calc(1240*var(--u))]"
       >
         {/* Art: the category picture, else the logo on its plate; dark in both styles. */}
         <div

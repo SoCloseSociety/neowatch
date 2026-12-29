@@ -169,15 +169,15 @@ function AccountDialog({ user }: { user: User }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={close}>
+    <div className="voile fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-title"
-        className="my-auto w-full max-w-md rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
+        className="feuille my-auto w-full max-w-md rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-start gap-2">
+        <div className="feuille-tete mb-4 flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <Overline>{t('pages.account.overline')}</Overline>
             <h2 id="account-title" className="m-0 mt-1 truncate text-titre2 font-semibold text-ink" translate="no">{user.name || user.email}</h2>

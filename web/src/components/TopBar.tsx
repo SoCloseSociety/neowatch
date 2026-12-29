@@ -248,7 +248,7 @@ export function TopBar() {
       <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-0 border-b border-line bg-surface/90 backdrop-blur-xl transition-opacity duration-d2', onImage ? 'opacity-0' : 'opacity-100')} />
       <div className={clsx('relative mx-auto flex h-[var(--entete-h)] w-full items-center gap-3 px-[var(--gouttiere)]', overlay || isTV() ? 'max-w-none' : 'max-w-[1760px]')}>
         {/* Brand + status point */}
-        <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1" title={t('shell.home')}>
+        <button type="button" onClick={goHome} className="flex shrink-0 items-center gap-2 rounded-field py-1 max-[599px]:min-h-[var(--cible-doigt)]" title={t('shell.home')}>
           <BrandMark className="text-ink" short={narrow && (searchFocus || !!local)} />
         </button>
         {/* Gives way first: the search box keeps its room (TV scale, long languages). */}
@@ -331,7 +331,7 @@ export function TopBar() {
               onClick={clearSearch}
               aria-label={t('search.clear')}
               title={t('search.clear')}
-              className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-ink-3 hover:text-ink"
+              className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-ink-3 hover:text-ink"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -366,11 +366,12 @@ export function TopBar() {
         {/* Account */}
         {/* On a phone the words typed need the room; the round menu next to it signs in too. */}
         {!user && !(narrow && (searchFocus || local)) && (
-          <button type="button" onClick={() => setLogin(true)} className="btn btn-secondary shrink-0 px-3 max-[400px]:hidden sm:px-[18px]">
+          <button type="button" onClick={() => setLogin(true)} className="btn btn-secondary shrink-0 px-3 max-[599px]:hidden sm:px-[18px]">
             {t('top.login')}
           </button>
         )}
-        <div className="relative shrink-0">
+        {/* Under 1100 px the Dock's Menu replaces the avatar (one way in). */}
+        <div className={clsx('relative shrink-0', !isTV() && 'max-[1099px]:hidden')}>
           <button
             type="button"
             data-avatar=""

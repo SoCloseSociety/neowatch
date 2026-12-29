@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useCatalog } from '@/store/catalogStore';
 import { categoryLabel } from '@/lib/format';
 import { fmtAge, fmtNum, fmtTime, useT } from '@/lib/i18n';
@@ -9,8 +9,7 @@ import { countryLabel, languageLabel } from './ChannelCard';
 
 // One row (spec section 5, Lot A): title + mono count + list age on the left;
 // Category, Country, Language, "Online only", "Playable here" and "Check again"
-// on the right. On a phone the controls fold behind one "Filters" button so the
-// first card stays near the top (UX-20). Sort and grid size live in Settings.
+// on the right. On a phone the controls are one row that slides under the title. Sort and grid size live in Settings.
 export function FilterBar() {
   const t = useT();
   const filters = useCatalog((s) => s.filters);
@@ -20,7 +19,7 @@ export function FilterBar() {
   const channels = useCatalog((s) => s.channels);
   const checkHealth = useCatalog((s) => s.checkHealth);
   const meta = useCatalog((s) => s.meta);
-  const [open, setOpen] = useState(false);
+  const error = useCatalog((s) => s.error);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -34,8 +33,6 @@ export function FilterBar() {
     : filters.category
     ? categoryLabel(filters.category)
     : t('filter.allChannels');
-
-  const active = [filters.category && !filters.foot, filters.country, filters.language, filters.onlineOnly, filters.hideGeoBlocked].filter(Boolean).length;
 
   const check = async () => {
     setChecking(true);
@@ -55,30 +52,19 @@ export function FilterBar() {
         </h1>
         <Meta
           parts={[
-            filters.favoritesOnly ? t.n('count.channels', channels.length) : t.n('count.channels', total),
+            filters.favoritesOnly ? t.n('count.channels', channels.length) : error ? null : t.n('count.channels', total),
             meta?.updatedAt ? t('filterbar.listFrom', { time: fmtTime(meta.updatedAt) }) : null,
           ]}
         />
       </div>
 
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="btn btn-secondary sm:hidden"
-      >
-        <SlidersHorizontal size={16} aria-hidden="true" />
-        {t('filterbar.filters')}
-        {active > 0 && <span className="font-mono text-meta text-ink-2">{fmtNum(active)}</span>}
-      </button>
-
-      <div className={clsx('w-full flex-wrap items-center gap-2 sm:ml-auto sm:flex sm:w-auto', open ? 'flex' : 'hidden')}>
+      <div className="glisse flex w-full flex-wrap items-center gap-2 max-[599px]:w-[calc(100%+2*var(--gouttiere))] sm:ml-auto sm:w-auto">
         {meta && (
           <>
             <select
               value={filters.foot ? '' : filters.category || ''}
               onChange={(e) => setFilters({ category: e.target.value || null, foot: false, favoritesOnly: false })}
-              className="input w-full pr-8 sm:w-auto sm:max-w-[200px]"
+              className="input w-auto max-w-[170px] pr-8 sm:max-w-[200px]"
               aria-label={t('filterbar.category')}
               title={t('filterbar.category')}
             >
@@ -92,7 +78,7 @@ export function FilterBar() {
             <select
               value={filters.country || ''}
               onChange={(e) => setFilters({ country: e.target.value || null, favoritesOnly: false })}
-              className="input w-full pr-8 sm:w-auto sm:max-w-[200px]"
+              className="input w-auto max-w-[170px] pr-8 sm:max-w-[200px]"
               aria-label={t('filterbar.country')}
               title={t('filterbar.country')}
             >
@@ -106,7 +92,7 @@ export function FilterBar() {
             <select
               value={filters.language || ''}
               onChange={(e) => setFilters({ language: e.target.value || null, favoritesOnly: false })}
-              className="input w-full pr-8 sm:w-auto sm:max-w-[180px]"
+              className="input w-auto max-w-[170px] pr-8 sm:max-w-[180px]"
               aria-label={t('filterbar.language')}
               title={t('filterbar.language')}
             >

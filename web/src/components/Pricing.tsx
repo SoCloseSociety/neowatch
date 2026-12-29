@@ -124,22 +124,22 @@ export function Pricing() {
   const notice = !checkout ? t('pages.pricing.closed') : data?.provider === 'mock' ? t('pages.pricing.test') : null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={close}>
+    <div className="voile fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="pricing-title"
-        className="my-auto w-full max-w-2xl rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
+        className="feuille my-auto w-full max-w-2xl rounded-card border border-line bg-[var(--surface-panneau)] p-[var(--pad-panneau)] shadow-menu animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-1 flex items-start gap-3">
+        <div className="feuille-tete mb-1 flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <Overline>{t('pricing.overline')}</Overline>
             <h2 id="pricing-title" className="m-0 mt-1 text-titre2 font-semibold text-ink">{t('pages.pricing.title')}</h2>
           </div>
           <Button variant="quiet" iconOnly onClick={close} aria-label={t('common.close')} title={t('common.close')} icon={<X size={18} aria-hidden="true" />} />
         </div>
-        <p className="mb-5 mt-2 text-corps text-ink-2">{t('pricing.description')}</p>
+        <p className="mb-5 mt-2 text-corps text-ink-2 max-sm:mb-3 max-sm:text-sous">{t('pricing.description')}</p>
 
         {!data && !failed ? (
           <div className="flex justify-center py-10"><Spinner /></div>
@@ -154,7 +154,7 @@ export function Pricing() {
                 <section
                   key={p.id}
                   aria-labelledby={`plan-${p.id}`}
-                  className={clsx('flex flex-col rounded-card border p-4', isPremiumPlan ? 'border-line-strong bg-[var(--bg-2)]' : 'border-line bg-[var(--bg-1)]')}
+                  className={clsx('flex flex-col rounded-card border p-4', isPremiumPlan ? 'max-sm:order-first border-line-strong bg-[var(--bg-2)]' : 'border-line bg-[var(--bg-1)]')}
                 >
                   <div className="flex items-center gap-2">
                     <h3 id={`plan-${p.id}`} className="m-0 text-carte font-semibold text-ink" translate="no">{p.name}</h3>

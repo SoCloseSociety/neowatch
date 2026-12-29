@@ -335,3 +335,9 @@ Checked with Sentinel House's own `rechercher_neowatch()` against prod and this 
 - [x] Fixed here: a live title no longer repeats "(LIVE)" (`dropLiveLabel`), "Football America!" is American football. All server suites pass (onair 109). NOT deployed yet.
 - [ ] Sent to the Sentinel House session: BACK closes the app from a category, the sheet and Home; the UK put first in a French house; two logos with black ink.
 - [ ] Not seen: My channels and News tabs on this tour, following a channel, voice, sound by ear, the neosamui house.
+
+### Shared app standard, phase 1: closed Fold 360 x 840 (29/12/2026)
+- [x] Captures of 12 pages and 27 popups / states (normal, empty, error, long, keyboard, offline, 280 px), no page overflow, no fault in `verify-design` (formats `fold`, `foldopen` added).
+- [x] Dock = four doors + Menu; popups = bottom sheets; filters = one sliding row; Premium strip and duplicate footer links off phones; guide titles stay in sight; dark logos readable in the guide; no "0 channels" on an error; the dock leaves room to the keyboard.
+- [x] web-behaviour 33/33 (new `phone`), e2e 15/15. NOT deployed.
+- [ ] Later: SoClose sign-in (server auth: needs a plan and a client on id.soclose.co), icon (owner's view first), open Fold side rail (phase 2), real device check, text x 1.3.

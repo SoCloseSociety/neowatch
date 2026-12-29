@@ -1,13 +1,13 @@
 import { NavLink } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Tv, CalendarClock, Film, RadioTower, LayoutGrid } from 'lucide-react';
+import { Tv, CalendarClock, Film, RadioTower, Menu } from 'lucide-react';
 import { useCatalog } from '@/store/catalogStore';
-import { usePlayer } from '@/store/playerStore';
-import { useT, fmtNum } from '@/lib/i18n';
+import { useUI } from '@/store/uiStore';
+import { useT } from '@/lib/i18n';
 import { isTV } from '@/lib/device';
 
-// Phone and tablet dock (spec 2.1, Sentinel "dock"): the four doors + Multi-view, one
-// thumb away. Hidden from 1100 px up (the top bar shows the doors) and on TV.
+// Phone and tablet dock (spec 2.1, Sentinel "dock"): the four doors + Menu
+// (everything else: account, Multi-view, Premium, settings), one thumb away. Hidden from 1100 px up (the top bar shows the doors) and on TV.
 
 const ITEMS = [
   { to: '/', key: 'nav.live', icon: Tv, end: true },
@@ -21,15 +21,14 @@ const cell = 'relative flex min-h-[var(--cible-doigt)] flex-1 flex-col items-cen
 export function Dock() {
   const t = useT();
   const resetFilters = useCatalog((s) => s.resetFilters);
-  const openMulti = usePlayer((s) => s.openMulti);
-  const multiOpen = usePlayer((s) => s.multiOpen);
-  const multiCount = usePlayer((s) => s.multi.length);
+  const menuOpen = useUI((s) => s.avatarOpen);
+  const setMenu = useUI((s) => s.setAvatar);
   if (isTV()) return null;
 
   return (
     <nav
       aria-label={t('shell.mainNav')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl min-[1100px]:hidden"
+      className="dock fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl min-[1100px]:hidden"
     >
       <div className="flex h-[68px] items-stretch gap-1 py-1.5">
         {ITEMS.map(({ to, key, icon: Icon, end }) => (
@@ -51,19 +50,14 @@ export function Dock() {
         ))}
         <button
           type="button"
-          onClick={openMulti}
-          aria-pressed={multiOpen}
-          aria-label={t('nav.multi')}
-          title={t('nav.multi')}
-          className={clsx(cell, 'relative', multiOpen ? 'text-ink' : 'text-ink-3')}
+          data-avatar=""
+          onClick={() => setMenu(!menuOpen)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className={clsx(cell, menuOpen ? 'text-ink' : 'text-ink-3')}
         >
-          <LayoutGrid size={20} aria-hidden="true" />
-          <span aria-hidden="true">{t('nav.multi')}</span>
-          {multiCount > 0 && (
-            <span aria-hidden="true" className="absolute right-[calc(50%-22px)] top-0.5 font-mono text-min text-ink-2">
-              {fmtNum(multiCount)}
-            </span>
-          )}
+          <Menu size={20} aria-hidden="true" />
+          <span>{t('shell.menu')}</span>
         </button>
       </div>
     </nav>

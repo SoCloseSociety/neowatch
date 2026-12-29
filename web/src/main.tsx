@@ -14,12 +14,14 @@ import './index.css';
 import { applyDeviceFlags } from './lib/device';
 import { applyTheme } from './store/settingsStore';
 import { applyLang } from './lib/i18n';
+import { installSheetDrag } from './lib/feuille';
 
 // Before the first render: data-tv (the 10-foot tokens), data-theme/motion and
 // <html lang>, so the first frame already has the right scale, style and language.
 applyDeviceFlags();
 applyTheme();
 applyLang();
+installSheetDrag();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

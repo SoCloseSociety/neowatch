@@ -5,7 +5,7 @@
 //
 // Usage:
 //   node test/verify-design.mjs <port|--base URL> [--pages home,search,grid,detail,guide,films,radios,player,multi,login,pricing,settings]
-//     [--formats desktop,phone,tv,tv1080] [--langs en,fr,ru] [--themes lunaire,doux]
+//     [--formats desktop,phone,fold,foldopen,tv,tv1080] [--langs en,fr,ru] [--themes lunaire,doux]
 //     [--out DIR] [--label NAME] [--measure] [--gestures] [--migration] [--allow-dev]
 //   node test/verify-design.mjs --tokens <SentinelHouse>/08-sentinel-home/sentinel_home/ui/charte.css
 //   node test/verify-design.mjs --keys          (static: every t('key') used in web/src exists in EN/FR/RU)
@@ -166,6 +166,8 @@ const PAGES = (opts.pages || PAGES_ALL.join(',')).split(',').map((p) => p.trim()
 const FORMATS = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  fold: { viewport: { width: 360, height: 840 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, // the owner's Fold, closed
+  foldopen: { viewport: { width: 752, height: 835 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   tv: { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, tv: true },
   tv1080: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, tv: true },
 };
@@ -202,7 +204,7 @@ const OPENERS = {
   login: { keys: ['top.login'], labels: ['Sign in', 'Connexion', 'Se connecter', 'Войти'] },
   pricing: { keys: ['promo.discover', 'menu.premium', 'top.premium'], labels: ['See plans', 'Discover', 'Découvrir', 'Voir les offres', 'Passer Premium', 'Go Premium', 'Premium'] },
   // Settings lives in the avatar menu: open it first (`pre`), then the entry.
-  settings: { pre: '[data-avatar]', keys: ['top.settings', 'menu.settings'], labels: ['Settings', 'Réglages', 'Настройки'] },
+  settings: { pre: '[data-avatar]:visible', keys: ['top.settings', 'menu.settings'], labels: ['Settings', 'Réglages', 'Настройки'] },
 };
 
 // ── in the page: the static measures ─────────────────────────────────────

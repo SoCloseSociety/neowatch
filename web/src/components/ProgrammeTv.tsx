@@ -194,7 +194,7 @@ export function ProgrammeTv() {
   return (
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-[1760px] px-[var(--gouttiere)] pb-12 pt-4">
-        <button type="button" onClick={back} className={btnClass('quiet', { className: 'mb-3 px-3' })} aria-label={t('detail.back')}>
+        <button type="button" onClick={back} className={btnClass('quiet', { className: 'mb-3 px-3 max-[599px]:hidden' })} aria-label={t('detail.back')}>
           <ArrowLeft size={16} aria-hidden="true" /> {t('detail.back')}
         </button>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -202,16 +202,16 @@ export function ProgrammeTv() {
             <h1 className="m-0 flex items-center gap-2.5 text-titre font-semibold text-ink">
               <CalendarClock className="text-ink-2" size={26} aria-hidden="true" /> {t('programme.title')}
             </h1>
-            <p className="mb-0 mt-1 text-sous text-ink-2">{t('pages.guide.subtitle')}</p>
+            <p className="mb-0 mt-1 text-sous text-ink-2 max-[599px]:hidden">{t('pages.guide.subtitle')}</p>
           </div>
-          {enabled && <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {enabled && <div className="glisse flex w-full flex-wrap gap-2 sm:w-auto max-[599px]:w-[calc(100%+2*var(--gouttiere))]">
             <label className="sr-only" htmlFor="guide-country">{t('pages.guide.country')}</label>
-            <select id="guide-country" value={country} onChange={(e) => setFilter('country', e.target.value)} className="input w-full sm:w-56">
+            <select id="guide-country" value={country} onChange={(e) => setFilter('country', e.target.value)} className="input w-auto max-w-[200px] sm:w-56 sm:max-w-none">
               <option value="">{t('programme.allCountries')}</option>
               {countries.map((c) => <option key={c.code} value={c.code} translate="no">{c.flag} {countryLabel({ country: c.code, countryName: c.name }, t.lang)}</option>)}
             </select>
             <label className="sr-only" htmlFor="guide-category">{t('pages.guide.category')}</label>
-            <select id="guide-category" value={category} onChange={(e) => setFilter('category', e.target.value)} className="input w-full sm:w-52">
+            <select id="guide-category" value={category} onChange={(e) => setFilter('category', e.target.value)} className="input w-auto max-w-[200px] sm:w-52 sm:max-w-none">
               <option value="">{t('programme.allCategories')}</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c.id)}</option>)}
             </select>
@@ -249,14 +249,14 @@ export function ProgrammeTv() {
                   <button
                     type="button"
                     onClick={() => navigate(`/chaine/${ch.id}`)}
-                    className="sticky left-0 z-10 flex shrink-0 items-center gap-2.5 border-r border-line bg-[var(--bg-1)] px-3 text-left"
+                    className="sticky left-0 z-10 flex shrink-0 items-center gap-2.5 border-r border-line bg-[var(--bg-1)] px-3 text-left max-sm:gap-1.5 max-sm:px-1.5"
                     style={{ width: labelW }}
                     aria-label={ch.name}
                   >
-                    <span className="grid h-8 w-10 shrink-0 place-items-center overflow-hidden rounded-field bg-[var(--plaque-mini)]" aria-hidden="true">
+                    <span className="grid h-8 w-10 shrink-0 place-items-center overflow-hidden rounded-field bg-[var(--plaque-mini)]" data-plaque aria-hidden="true">
                       <LogoImg src={ch.logo} w={96} width={40} height={32} loading="lazy" fallback={<Radio size={14} className="text-[color:var(--plaque-encre-3)]" />} className="max-h-[80%] max-w-[85%] object-contain" />
                     </span>
-                    <span className="truncate text-sous font-semibold text-ink" translate="no">{ch.name}</span>
+                    <span className="line-clamp-2 min-w-0 text-sous font-semibold text-ink [overflow-wrap:anywhere] max-sm:text-min" translate="no">{ch.name}</span>
                   </button>
                   <div className="relative" style={{ width: gridW }}>
                     {layout(ch.programmes, xOf, gridW).map(({ p, left, width, end }) => {
@@ -272,13 +272,16 @@ export function ProgrammeTv() {
                           aria-label={`${fmtTime(p.start)} ${p.title}`}
                           aria-busy={busy === ch.id || undefined}
                           className={clsx(
-                            'absolute bottom-1.5 top-1.5 overflow-hidden rounded-field border px-2 text-left leading-tight',
+                            'absolute bottom-1.5 top-1.5 flex overflow-clip rounded-field border px-2 text-left leading-tight',
                             isNow ? 'border-line-strong bg-[var(--bg-4)] text-ink' : 'border-line bg-[var(--bg-2)] text-ink-2'
                           )}
                           style={{ left, width, scrollMarginLeft: labelW + 8 }}
                         >
-                          <span className="meta block">{fmtTime(p.start)}</span>
-                          <span className="block truncate text-libelle font-medium" translate="no">{p.title}</span>
+                          {/* A programme that began before the view keeps its title in sight. */}
+                          <span className="sticky block min-w-0 max-w-full self-center" style={{ left: labelW + 8 }}>
+                            <span className="meta block">{fmtTime(p.start)}</span>
+                            <span className="block truncate text-libelle font-medium" translate="no">{p.title}</span>
+                          </span>
                         </button>
                       );
                     })}

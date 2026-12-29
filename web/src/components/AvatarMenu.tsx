@@ -1,18 +1,22 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { Check } from 'lucide-react';
 import { useUI, toast } from '@/store/uiStore';
 import { useAuth } from '@/store/authStore';
 import { useCatalog } from '@/store/catalogStore';
-import { useT, useI18n, LANGS } from '@/lib/i18n';
+import { usePlayer } from '@/store/playerStore';
+import { useT, useI18n, fmtNum, LANGS } from '@/lib/i18n';
+import { isTV } from '@/lib/device';
 import { navigateFromLayers } from '@/lib/spatialNav';
 import { insideTvShell } from './Install';
 import { Pill } from './ui';
 
 // The avatar menu (spec 2.1): everything that is not a door. Opened from the
 // top bar; it is a layer (spatialNav): Back / Escape close it, the D-pad stays
-// inside, the focus goes back to the avatar.
+// inside, the focus goes back to the avatar. Under 1100 px the Dock's Menu opens it, as a
+// sheet at the bottom (a portal: the bars' backdrop filter would contain a fixed child).
 
 function Item({ children, onSelect, autoFocus, danger }: { children: ReactNode; onSelect: () => void; autoFocus?: boolean; danger?: boolean }) {
   return (
@@ -41,6 +45,8 @@ export function AvatarMenu() {
   const setFilters = useCatalog((s) => s.setFilters);
   const lang = useI18n((s) => s.lang);
   const setLang = useI18n((s) => s.setLang);
+  const openMulti = usePlayer((s) => s.openMulti);
+  const multiCount = usePlayer((s) => s.multi.length);
   const navigate = useNavigate();
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -58,6 +64,7 @@ export function AvatarMenu() {
   }, [open, setOpen]);
 
   if (!open) return null;
+  const sheet = !isTV() && !!window.matchMedia?.('(max-width: 1099px)').matches;
 
   const close = () => setOpen(false);
   /** Close, then run (a modal opens on top: it takes the menu's history entry). */
@@ -70,13 +77,16 @@ export function AvatarMenu() {
     close();
   };
 
-  return (
+  const menu = (
     <div
       ref={ref}
       data-layer="avatar"
       role="menu"
       aria-label={t('shell.menu')}
-      className="absolute right-0 top-[calc(100%+10px)] z-50 w-[var(--menu-l)] min-w-[240px] rounded-card border border-line-strong bg-[var(--surface-menu)] p-1.5 shadow-menu animate-fade-in"
+      className={clsx(
+        'border border-line-strong bg-[var(--surface-menu)] p-1.5 shadow-menu animate-fade-in',
+        sheet ? 'feuille w-full max-w-md rounded-card' : 'absolute right-0 top-[calc(100%+10px)] z-50 w-[var(--menu-l)] min-w-[240px] rounded-card'
+      )}
     >
       {user && (
         <div className="mb-1 border-b border-line px-3 pb-2.5 pt-2">
@@ -92,9 +102,14 @@ export function AvatarMenu() {
         </div>
       )}
 
-      {user ? (
+      {!user && (
+        <Item autoFocus onSelect={then(() => ui.setLogin(true))}>
+          {t('top.login')}
+        </Item>
+      )}
+      {(user || sheet) && (
         <Item
-          autoFocus
+          autoFocus={!!user}
           onSelect={() => {
             setFilters({ favoritesOnly: true });
             navigateFromLayers(navigate, '/');
@@ -103,9 +118,11 @@ export function AvatarMenu() {
         >
           {t('menu.myList')}
         </Item>
-      ) : (
-        <Item autoFocus onSelect={then(() => ui.setLogin(true))}>
-          {t('top.login')}
+      )}
+      {sheet && (
+        <Item onSelect={then(openMulti)}>
+          {t('nav.multi')}
+          {multiCount > 0 && <span className="ml-auto font-mono text-meta text-ink-2">{fmtNum(multiCount)}</span>}
         </Item>
       )}
       {user?.premium ? (
@@ -118,6 +135,8 @@ export function AvatarMenu() {
       <Item onSelect={then(() => ui.setSettings(true))}>{t('menu.settings')}</Item>
       {isAdmin && <Item onSelect={go('/admin')}>{t('menu.admin')}</Item>}
 
+      {/* On the sheet the language lives in Settings only. */}
+      {!sheet && (
       <div className="mt-1 border-t border-line pt-1.5" role="group" aria-label={t('menu.language')}>
         <p className="overline px-3 pb-1">{t('menu.language')}</p>
         {LANGS.map((l) => (
@@ -135,6 +154,7 @@ export function AvatarMenu() {
           </button>
         ))}
       </div>
+      )}
 
       {user && (
         <div className="mt-1 border-t border-line pt-1.5">
@@ -150,5 +170,12 @@ export function AvatarMenu() {
         </div>
       )}
     </div>
+  );
+  if (!sheet) return menu;
+  return createPortal(
+    <div className="voile fixed inset-0 z-[60] flex items-end justify-center bg-[var(--scrim-panneau)] p-4" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      {menu}
+    </div>,
+    document.body
   );
 }

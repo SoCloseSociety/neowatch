@@ -96,16 +96,16 @@ export function Login() {
   const err = errorText(t, error);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+    <div className="voile fixed inset-0 z-[60] flex items-center justify-center bg-[var(--scrim-panneau)] p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
-        className="relative w-full max-w-sm overflow-hidden rounded-card border border-line bg-[var(--surface-panneau)] shadow-menu animate-fade-in"
+        className="feuille relative w-full max-w-sm overflow-hidden rounded-card border border-line bg-[var(--surface-panneau)] shadow-menu animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative px-[var(--pad-panneau)] pb-4 pt-6">
-          <Button variant="quiet" iconOnly onClick={() => setOpen(false)} aria-label={t('common.close')} title={t('common.close')} className="absolute right-2 top-2" icon={<X size={18} aria-hidden="true" />} />
+        <div className="relative px-[var(--pad-panneau)] pb-4 pt-6 max-sm:pt-1">
+          <Button variant="quiet" iconOnly onClick={() => setOpen(false)} aria-label={t('common.close')} title={t('common.close')} className="absolute right-2 top-2 max-sm:-top-2" icon={<X size={18} aria-hidden="true" />} />
           <Overline>{t('pill.signIn')}</Overline>
           <h2 id="login-title" className="m-0 mt-1 pr-10 text-titre2 font-semibold text-ink">{title}</h2>
           {lead && <p className="mb-0 mt-1.5 text-sous text-ink-2">{lead}</p>}
