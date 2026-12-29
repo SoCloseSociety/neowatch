@@ -257,7 +257,8 @@ export const ChannelCard = memo(function ChannelCard({ channel: ch, health, onPl
         </span>
         {/* Legend under the focused card (EPG next), one line, opacity only */}
         {legend && (
-          <span className="truncate text-meta text-ink-3 opacity-0 transition-opacity duration-d1 group-hover:opacity-100 group-focus-visible:opacity-100">
+          // Not on a phone: a finger neither hovers nor focuses, the line only kept an empty band under every row.
+          <span className="truncate text-meta text-ink-3 opacity-0 transition-opacity duration-d1 group-hover:opacity-100 group-focus-visible:opacity-100 max-[599px]:hidden">
             {legend}
           </span>
         )}

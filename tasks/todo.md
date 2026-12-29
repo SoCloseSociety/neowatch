@@ -346,3 +346,14 @@ Checked with Sentinel House's own `rechercher_neowatch()` against prod and this 
 - [x] Safety net (owner go-ahead 29/12): accounts encrypted every night on the server, fetched to senti4 and reopened (`scripts/backup/README.md`). First copy: 120 accounts, restored in a temp folder; broken, old and unreadable copies are refused.
 - [x] Guide of 29/12: 852 channels, 43 388 programmes, no source failed; 779 catalogue channels have a guide (730 before).
 - [ ] Node 20 and Ubuntu 20.04 on helper-vps are past end of life.
+
+### Closed Fold, after the real device check (29/12/2026, branch `fix/fold-1229-suite`)
+Seen on the owner's Fold (360 x 840), fixed for phones only (the computer and the TV do not change):
+- [x] Grey scroll bar and its 10 px band on every page: the "quiet scrollbars" rule made Android draw a classic bar. On a touch screen (`pointer: coarse`, not TV) no bar, no band.
+- [x] Hero: Watch now / More info / Surprise me on one line at 360 and 280 px, text x 1 and x 1.3 (measured: More info becomes a round icon when the words do not fit, then tighter buttons).
+- [x] Home: less empty space (hero 10 px foot, first row 16 px under it, rows keep the 26 px of the standard; the hover-only "next" line no longer keeps 20 px under each card on a phone).
+- [x] Guide: the header opened with no time (one mark per hour = 300 px, a phone shows about 200). Phones get a mark every half hour and the one under the left edge stays in sight. The now line runs behind the programme text.
+- [x] "checked 3 h ago" under the hero: wanted and exact. It is the time of the last stream check (the 6 h sweep; a verdict older than 12 h reads as unknown). Production, 29/12 08:35: `/api/catalog/home` and `/api/catalog/channel/:id` gave the same `checkedAt` for the six featured channels (3.2 to 3.6 h).
+- [x] Tests: `web-behaviour` has a new `fold` case (a browser that keeps its scroll bars, 360 and 280 px, text x 1 and x 1.3).
+- [x] `scripts/deploy-web.sh`: web-only release (no restart, nothing built or removed on the VPS, refuses when the live page is not the expected one, puts the saved release back by itself on a red check).
+- [ ] Next lot (open Fold, 752 px): side rail from 600 px instead of the stretched dock, the 760 px threshold, radios in two columns.

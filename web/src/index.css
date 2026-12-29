@@ -716,6 +716,13 @@
   background: var(--t3);
   background-clip: content-box;
 }
+/* A touch screen scrolls with the finger: no bar drawn, no band kept for it. The rule
+   above made Android draw a classic 10 px bar that took its width off every page
+   (seen on the Fold, 29/12/2026). Not on TV: the remote has no finger. */
+@media (pointer: coarse) {
+  :root:not([data-tv]) ::-webkit-scrollbar { display: none; }
+  :root:not([data-tv]), :root:not([data-tv]) * { scrollbar-width: none; }
+}
 
 /* Tailwind ships an `overline` utility (text-decoration-line: overline) with the
    same name as our mono label class, emitted in the utilities layer AFTER it.
@@ -737,6 +744,9 @@
     scrollbar-width: none;
   }
   .glisse::-webkit-scrollbar { display: none; }
+  /* Rows closer together: the track keeps the room of the focus ring, no more. */
+  .row-track { padding-top: calc(var(--anneau-l) + 3px); padding-bottom: var(--anneau-l); }
+  [data-hero] + .row { margin-top: 16px; }
   .voile { align-items: flex-end; padding: 0; overflow: hidden; }
   .feuille {
     margin: 0;

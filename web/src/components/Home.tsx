@@ -501,6 +501,29 @@ function Hero({
     const toActions = actions.offsetTop - gap - end(h1);
     setShift((s) => (s.title === toActions + toBottom && s.actions === toBottom ? s : { title: toActions + toBottom, actions: toBottom }));
   }, [collapsed, hero?.url, sentence, q, heroLang, t.lang]);
+  // Phone (under 600 px): the three actions stay on ONE line. Measured, not guessed: the
+  // words change with the language and the text size. Step 1: More info becomes a round
+  // icon (named for assistive tech), step 2: tighter buttons; step 3 gives the line back
+  // rather than cut a word. Any change of width or font starts again from the full words.
+  const [tight, setTight] = useState(0);
+  useLayoutEffect(() => {
+    const row = actionsRef.current;
+    if (!row || typeof ResizeObserver === 'undefined') return;
+    let w = row.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (row.clientWidth !== w) { w = row.clientWidth; setTight(0); }
+    });
+    ro.observe(row);
+    let alive = true;
+    document.fonts?.ready.then(() => { if (alive) setTight(0); });
+    return () => { alive = false; ro.disconnect(); };
+  }, []);
+  useLayoutEffect(() => { setTight(0); }, [t.lang, !!onInfo, !!hero]);
+  useLayoutEffect(() => {
+    const row = actionsRef.current;
+    if (!row || tight >= 3 || !window.matchMedia('(max-width: 599px)').matches) return;
+    if (row.scrollWidth > row.clientWidth + 0.5) setTight(tight + 1);
+  });
   // Inline, so it wins over each element's own opacity class; index.css zeroes the
   // transitions under reduced motion (OS or in-app setting).
   const fade: React.CSSProperties | undefined = collapsed ? { opacity: 0 } : undefined;
@@ -537,7 +560,7 @@ function Hero({
 
       {/* Text column on the scrim: no chips behind text laid on the photo */}
       <div
-        className="relative flex w-full min-w-0 max-w-[calc(620px_+_var(--gouttiere))] flex-col justify-end gap-3 px-[var(--gouttiere)] pb-[clamp(16px,3.5vh,36px)] [:root[data-tv]_&]:max-w-[calc(1100*var(--u)_+_var(--gouttiere))]"
+        className="relative flex w-full min-w-0 max-w-[calc(620px_+_var(--gouttiere))] flex-col justify-end gap-3 px-[var(--gouttiere)] pb-[clamp(16px,3.5vh,36px)] max-[599px]:pb-2.5 [:root[data-tv]_&]:max-w-[calc(1100*var(--u)_+_var(--gouttiere))]"
         // The remote's Info key (or `i`) on a hero button opens the hero's details.
         onKeyDown={(e) => {
           if (!onInfo || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -574,13 +597,20 @@ function Hero({
         )}
         {/* Not under a progress line: two bars in a row read as two progresses. */}
         {hero && progress == null && <span aria-hidden="true" className="thread transition-opacity duration-300" style={fade} />}
-        <div ref={actionsRef} className="mt-1 flex flex-wrap items-center gap-2.5 transition-transform duration-300 ease-out" style={slide(shift.actions)}>
-          <Button variant="primary" data-autofocus="" icon={<Play size={18} fill="currentColor" aria-hidden="true" />} onClick={onWatch}>
+        <div ref={actionsRef} className={clsx('mt-1 flex flex-wrap items-center gap-2.5 transition-transform duration-300 ease-out', tight < 3 && 'max-[599px]:flex-nowrap', tight >= 2 && 'max-[599px]:gap-1.5')} style={slide(shift.actions)}>
+          <Button variant="primary" data-autofocus="" icon={<Play size={18} fill="currentColor" aria-hidden="true" />} onClick={onWatch} className={tight >= 2 ? 'max-[599px]:px-3' : undefined}>
             {t('home.watch')}
           </Button>
           {onInfo && (
-            <Button variant="secondary" icon={<Info size={17} aria-hidden="true" />} onClick={onInfo}>
-              {t('home.moreInfo')}
+            <Button
+              variant="secondary"
+              icon={<Info size={17} aria-hidden="true" />}
+              onClick={onInfo}
+              aria-label={tight >= 1 ? t('home.moreInfo') : undefined}
+              title={tight >= 1 ? t('home.moreInfo') : undefined}
+              className={tight >= 1 ? 'max-[599px]:w-[var(--btn-h)] max-[599px]:shrink-0 max-[599px]:px-0' : undefined}
+            >
+              <span className={tight >= 1 ? 'max-[599px]:hidden' : undefined}>{t('home.moreInfo')}</span>
             </Button>
           )}
           {/* Third action: quiet; on a phone a round icon (named for assistive tech) so the row stays one line. */}
@@ -590,7 +620,7 @@ function Hero({
             onClick={onSurprise}
             aria-label={onInfo ? t('home.surprise') : undefined}
             title={onInfo ? t('home.surprise') : undefined}
-            className={onInfo ? 'text-on-image max-sm:w-[var(--btn-h)] max-sm:px-0' : undefined}
+            className={onInfo ? 'text-on-image max-sm:w-[var(--btn-h)] max-sm:shrink-0 max-sm:px-0' : undefined}
           >
             <span className={onInfo ? 'max-sm:hidden' : undefined}>{t('home.surprise')}</span>
           </Button>

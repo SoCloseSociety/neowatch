@@ -92,6 +92,55 @@ const T = {
     check('the filters are one row that slides, the page does not', row.h <= 52 && row.slides && row.page === 360, row);
     await ctx.close();
   },
+  // Seen on the owner's Fold (29/12/2026): a grey bar took 10 px off every page, the third
+  // hero action fell under the two others, the guide opened with no time in its header.
+  async fold() {
+    // Playwright hides every scroll bar by default: this browser keeps them, like the phone.
+    const real = await chromium.launch({ executablePath: process.env.CHROME || undefined, ignoreDefaultArgs: ['--hide-scrollbars'] });
+    try {
+      for (const [width, scale] of [[360, 1], [360, 1.3], [280, 1], [280, 1.3]]) {
+        const ctx = await real.newContext({ viewport: { width, height: width === 360 ? 840 : 653 }, hasTouch: true, locale: 'en-US' });
+        const page = await ctx.newPage();
+        await ctx.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
+        // A throwaway server has checked no stream: give Home a channel for its hero.
+        await page.route('**/api/catalog/home*', async (r) => {
+          const res = await r.fetch(); const j = await res.json();
+          if (!j.featured?.length) j.featured = (j.rails || []).flatMap((x) => x.channels || []).slice(0, 3).map((c) => ({ ...c, online: true, checkedAt: Date.now() - 60000 }));
+          return r.fulfill({ response: res, json: j });
+        });
+        await page.addInitScript((e) => { const f = () => (document.documentElement ? (document.documentElement.style.setProperty('--ech', String(e)), true) : false); if (!f()) { const mo = new MutationObserver(() => { if (f()) mo.disconnect(); }); mo.observe(document, { childList: true }); } }, scale);
+        const at = new Date(); at.setHours(8, 20, 0, 0); // no full hour within 200 px of the now line
+        await page.clock.setFixedTime(at);
+        await page.goto(BASE);
+        await page.waitForSelector('[data-hero] button');
+        await sleep(1200);
+        const home = await page.evaluate(() => {
+          const main = document.querySelector('main');
+          const b = [...document.querySelectorAll('[data-hero] button')].map((e) => e.getBoundingClientRect());
+          return { coarse: matchMedia('(pointer: coarse)').matches, band: main.offsetWidth - main.clientWidth, n: b.length, lines: new Set(b.map((r) => Math.round(r.top + r.height / 2))).size, right: Math.max(...b.map((r) => r.right)), small: Math.min(...b.map((r) => Math.min(r.width, r.height))), page: document.documentElement.scrollWidth };
+        });
+        const tag = `${width} px, text x ${scale}`;
+        check(`touch screen, no scroll bar and no band kept for it (${tag})`, home.coarse && home.band === 0 && home.page === width, home);
+        check(`the three hero actions are one line, 44 px each at least (${tag})`, home.n === 3 && home.lines === 1 && home.right <= width - 16 + 0.5 && home.small >= 44, home);
+        await page.goto(`${BASE}/programme-tv`);
+        const grid = await page.waitForSelector('[data-prog]', { timeout: 15000 }).catch(() => null);
+        if (!grid) check(`the guide has programmes (${tag})`, false, 'no [data-prog]: the throwaway server needs a guide');
+        else {
+          await sleep(600);
+          const g = await page.evaluate(() => {
+            const sc = document.querySelector('[data-prog]').closest('.nw-thin'); const box = sc.getBoundingClientRect();
+            const label = sc.querySelector('[data-prog-row] > button').getBoundingClientRect().right;
+            const times = [...sc.firstElementChild.firstElementChild.querySelectorAll('.meta')].filter((e) => { const r = e.getBoundingClientRect(); return r.left >= label - 0.5 && r.right <= box.right + 0.5; }).map((e) => e.textContent);
+            const line = sc.querySelector('.bg-red'); const text = sc.querySelector('[data-prog] > span');
+            return { times, line: +getComputedStyle(line).zIndex, text: +getComputedStyle(text).zIndex, labelZ: +getComputedStyle(sc.querySelector('[data-prog-row] > button')).zIndex };
+          });
+          check(`the guide opens with a time in its header (${tag})`, g.times.length >= 1, g);
+          check(`the now line runs behind the programme text, under the channel column (${tag})`, g.line < g.text && g.text < g.labelZ, g);
+        }
+        await ctx.close();
+      }
+    } finally { await real.close(); }
+  },
   async sound() {
     const { ctx, page } = await open({ viewport: { width: 1280, height: 800 } }, (p) => p.addInitScript(() => {
       // (sound on by default is the viewer's own setting: the app starts muted without it)

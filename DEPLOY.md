@@ -28,6 +28,7 @@ owner's explicit go-ahead.
 bash scripts/deploy.sh                 # full deploy
 bash scripts/deploy.sh --rollback      # put back the previous release
 bash scripts/deploy.sh --apk FILE      # full deploy + publish FILE as /app.apk (owner go-ahead)
+bash scripts/deploy-web.sh --expect-live SHA256   # web/ only: no restart, see the script header
 ```
 
 What `scripts/deploy.sh` does, in order:

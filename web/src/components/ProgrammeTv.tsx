@@ -124,7 +124,12 @@ export function ProgrammeTv() {
   }, []);
   const gridW = HOURS * 60 * PX_PER_MIN;
   const xOf = (ms: number) => ((ms - windowStart) / 60000) * PX_PER_MIN;
-  const hourMarks = Array.from({ length: HOURS }, (_, i) => windowStart + i * 3600000);
+  // A phone shows some 200 px of the axis, less than one hour (300 px): with a mark per hour
+  // the header could open with no time in it (seen on the Fold, 29/12/2026). There the
+  // marks come every half hour and the one under the left edge stays in sight.
+  const phone = labelW === LABEL_W_PHONE;
+  const markMs = phone ? 1800000 : 3600000;
+  const hourMarks = Array.from({ length: (HOURS * 3600000) / markMs }, (_, i) => windowStart + i * markMs);
   const nowX = xOf(now);
 
   // The window starts an hour back: open on now (the now line near the left
@@ -237,9 +242,13 @@ export function ProgrammeTv() {
               <div className="sticky top-0 z-20 flex h-9 border-b border-line bg-[var(--bg-1)]">
                 <div className="sticky left-0 z-10 shrink-0 border-r border-line bg-[var(--bg-1)]" style={{ width: labelW }} />
                 <div className="relative" style={{ width: gridW }}>
-                  {hourMarks.map((h) => (
+                  {hourMarks.map((h) => (phone ? (
+                    <span key={h} className="absolute inset-y-0 flex items-center overflow-clip" style={{ left: xOf(h), width: (markMs / 60000) * PX_PER_MIN }}>
+                      <span className="meta sticky px-1.5" style={{ left: labelW }}>{fmtTime(h)}</span>
+                    </span>
+                  ) : (
                     <span key={h} className="meta absolute top-2" style={{ left: xOf(h) + 6 }}>{fmtTime(h)}</span>
-                  ))}
+                  )))}
                 </div>
               </div>
 
@@ -278,7 +287,7 @@ export function ProgrammeTv() {
                           style={{ left, width, scrollMarginLeft: labelW + 8 }}
                         >
                           {/* A programme that began before the view keeps its title in sight. */}
-                          <span className="sticky block min-w-0 max-w-full self-center" style={{ left: labelW + 8 }}>
+                          <span className="sticky block min-w-0 max-w-full self-center max-sm:z-[6] max-sm:bg-inherit max-sm:pr-1" style={{ left: labelW + 8 }}>
                             <span className="meta block">{fmtTime(p.start)}</span>
                             <span className="block truncate text-libelle font-medium" translate="no">{p.title}</span>
                           </span>
@@ -289,9 +298,10 @@ export function ProgrammeTv() {
                 </div>
               ))}
 
-              {/* Now line */}
+              {/* Now line. On a phone the titles sit on it most of the time (they stay in
+                  sight at the left edge): there it runs behind them (the text wears its block's colour). */}
               {nowX >= 0 && nowX <= gridW && (
-                <div className="pointer-events-none absolute bottom-0 top-0 z-[15] w-[2px] bg-red" style={{ left: labelW + nowX }} aria-hidden="true" />
+                <div className="pointer-events-none absolute bottom-0 top-0 z-[15] w-[2px] bg-red max-sm:z-[5]" style={{ left: labelW + nowX }} aria-hidden="true" />
               )}
             </div>
           </div>
