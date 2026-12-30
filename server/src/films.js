@@ -42,22 +42,19 @@ async function fetchJson(url, timeoutMs = 12000) {
 
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 
-// Fresh list within the TTL; past it, ONE refetch shared by every caller. When that
-// refetch fails, the previous list is served (stale beats a 503); only a cold start
-// with archive.org down has nothing to give.
+// Past the TTL the previous list is served at once and ONE refetch runs behind it: nobody
+// waits for archive.org (1.4 to 1.6 s, measured 2026-12-30) but the first visitor after a
+// start. When that refetch fails, the next one waits 10 min.
 async function loadFilms() {
   if (cache.films.length && Date.now() - cache.at < SEARCH_TTL_MS) return cache.films;
   if (!inflight) {
     inflight = fetchFilms().finally(() => { inflight = null; });
   }
-  try {
-    return await inflight;
-  } catch (e) {
-    if (!cache.films.length) throw e;
-    // Serve stale and wait 10 min before asking archive.org again.
+  if (!cache.films.length) return inflight;
+  inflight.catch(() => {
     cache.at = Math.max(cache.at, Date.now() - SEARCH_TTL_MS + RETRY_MS);
-    return cache.films;
-  }
+  });
+  return cache.films;
 }
 
 async function fetchFilms() {

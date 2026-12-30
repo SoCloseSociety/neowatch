@@ -763,6 +763,9 @@
 .cadre { margin-left: var(--rail-l); }
 /* Player and Multi-view cover the whole screen, the bars of the system included. */
 .plein { padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); }
+/* Nothing plays yet: the doors stay in sight, and in reach. */
+@media (max-width: 1099px) { :root:not([data-tv]) .plein-vide { left: var(--rail-l); z-index: 39; } }
+@media (max-width: 599px) { :root:not([data-tv]) .plein-vide { bottom: var(--dock-h); padding-bottom: 0; } }
 .dock { display: flex; }
 .dock-mot { white-space: nowrap; }
 @media (max-width: 599px) {
@@ -794,7 +797,8 @@
 @media (min-width: 600px) and (max-width: 1099px) and (max-height: 480px) {
   .dock { gap: 2px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: 4px; }
   .dock-porte { min-height: 44px; }
-  .dock-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* A keyboard also makes the window short: the doors keep their names. */
+  :root:not(.clavier) .dock-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* ── Under 1100 px: one row of filters that slides. Popups: under 600 px sheets stuck to
@@ -870,7 +874,11 @@
   }
 }
 /* The phone keyboard is open: the room goes to what is being typed. */
-@media (max-width: 599px) and (max-height: 560px) {
-  :root:has(input:focus, textarea:focus) { --dock-h: 0px; }
-  :root:has(input:focus, textarea:focus) .dock { display: none; }
+@media (max-width: 599px) {
+  :root.clavier { --dock-h: 0px; }
+  :root.clavier .dock { display: none; }
 }
+/* lib/keyboard.ts: a sheet fits above it and scrolls, the last field can rise to the middle. */
+:root.clavier .voile { bottom: var(--s-clavier, 0px); }
+:root.clavier .feuille { max-height: calc(100dvh - var(--s-clavier, 0px) - 12px); overflow-y: auto; }
+:root.clavier :is(main, .feuille)::after { content: ''; display: block; flex: none; height: var(--s-reste, 0px); transition-property: none; }

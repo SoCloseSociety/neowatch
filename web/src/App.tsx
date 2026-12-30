@@ -88,6 +88,7 @@ import { usePrefs } from './store/prefsStore';
 import { applyTheme } from './store/settingsStore';
 import { initSpatialNav, bindNavigate, focusAutofocus, isGridEntry } from './lib/spatialNav';
 import { isTV } from './lib/device';
+import { useScrollPosition } from './lib/scroll';
 import { applyLang, useT, t as tr } from './lib/i18n';
 
 // Sync the catalog filters <-> the URL query string so a filtered/searched view is
@@ -269,6 +270,7 @@ function NotFound() {
 function RouterBridge() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  useScrollPosition(useCatalog((s) => (pathname === '/' && isHomeView(s.filters) ? 'home' : 'page')));
   useEffect(() => {
     bindNavigate((to, o) => navigate(to, o));
     return () => bindNavigate(null);

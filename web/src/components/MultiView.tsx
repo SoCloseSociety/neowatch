@@ -83,7 +83,7 @@ export function MultiView() {
   const focusLayout = layout === 'focus' && canFocus;
 
   return (
-    <div data-layer="multi" role="dialog" aria-modal="true" aria-labelledby="nw-multi-title" className="plein fixed inset-0 z-50 flex flex-col bg-[var(--e-fond)] animate-fade-in">
+    <div data-layer="multi" role="dialog" aria-modal={multi.length > 0} aria-labelledby="nw-multi-title" className={clsx('plein fixed inset-0 z-50', !multi.length && 'plein-vide', 'flex flex-col bg-[var(--e-fond)] animate-fade-in')}>
       {/* Header */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-[var(--bg-1)] px-[var(--gouttiere)] py-3">
         <div className="min-w-0">

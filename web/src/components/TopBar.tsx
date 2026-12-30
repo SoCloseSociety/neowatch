@@ -6,6 +6,7 @@ import { useCatalog, isHomeView } from '@/store/catalogStore';
 import { usePlayer } from '@/store/playerStore';
 import { useUI, toast } from '@/store/uiStore';
 import { useAuth } from '@/store/authStore';
+import { openAtTop } from '@/lib/scroll';
 import { useT, fmtNum, fmtTime } from '@/lib/i18n';
 import { debounce } from '@/lib/format';
 import { isTV } from '@/lib/device';
@@ -231,6 +232,7 @@ export function TopBar() {
 
   // Brand = home = every filter cleared.
   const goHome = () => {
+    openAtTop();
     resetFilters();
     navigate('/');
   };
@@ -264,7 +266,10 @@ export function TopBar() {
               key={n.to}
               to={n.to}
               end={n.end}
-              onClick={n.to === '/' ? () => resetFilters() : undefined}
+              onClick={() => {
+                openAtTop();
+                if (n.to === '/') resetFilters();
+              }}
               className={({ isActive }) =>
                 clsx(
                   'relative rounded-field px-3 py-2 text-sous font-medium transition-colors duration-d1',

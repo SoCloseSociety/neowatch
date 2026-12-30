@@ -10,6 +10,7 @@ import { usePlayer } from '@/store/playerStore';
 import { useT, useI18n, fmtNum, LANGS } from '@/lib/i18n';
 import { isTV } from '@/lib/device';
 import { navigateFromLayers } from '@/lib/spatialNav';
+import { openAtTop } from '@/lib/scroll';
 import { insideTvShell } from './Install';
 import { Pill } from './ui';
 
@@ -75,6 +76,7 @@ export function AvatarMenu() {
     fn();
   };
   const go = (to: string) => () => {
+    openAtTop();
     navigateFromLayers(navigate, to);
     close();
   };
@@ -121,6 +123,7 @@ export function AvatarMenu() {
         <Item
           autoFocus={!!user}
           onSelect={() => {
+            openAtTop();
             setFilters({ favoritesOnly: true });
             navigateFromLayers(navigate, '/');
             close();

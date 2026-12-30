@@ -1,4 +1,5 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import type { MouseEvent } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { Tv, CalendarClock, Film, RadioTower, Heart, LayoutGrid, Settings, Menu, type LucideIcon } from 'lucide-react';
 import { useCatalog } from '@/store/catalogStore';
@@ -6,6 +7,8 @@ import { usePlayer } from '@/store/playerStore';
 import { useUI } from '@/store/uiStore';
 import { useT } from '@/lib/i18n';
 import { isTV } from '@/lib/device';
+import { navigateFromLayers } from '@/lib/spatialNav';
+import { openAtTop } from '@/lib/scroll';
 
 // The doors under 1100 px, one <nav>. Under 600 px: a bar at the bottom, four doors + Menu.
 // From 600 px (the phone unfolded, a tablet): a rail on the left, the seven doors by name and
@@ -39,12 +42,21 @@ export function Dock() {
   const myList = useCatalog((s) => s.filters.favoritesOnly) && pathname === '/';
   const multiOpen = usePlayer((s) => s.multiOpen);
   const multiCount = usePlayer((s) => s.multi.length);
-  const openMulti = usePlayer((s) => s.openMulti);
+  const { openMulti, closeMulti } = usePlayer.getState();
+  const navigate = useNavigate();
   const menuOpen = useUI((s) => s.avatarOpen);
   const setMenu = useUI((s) => s.setAvatar);
   const settingsOpen = useUI((s) => s.settingsOpen);
   const setSettings = useUI((s) => s.setSettings);
   if (isTV()) return null;
+  // From the empty Multi-view the door takes its place in the history, Back does not reopen it.
+  const door = (to: string) => (e: MouseEvent) => {
+    openAtTop();
+    if (!multiOpen) return;
+    e.preventDefault();
+    navigateFromLayers(navigate, to);
+    closeMulti();
+  };
   const ink = (on: boolean) => (on ? 'text-ink' : 'text-ink-3');
 
   return (
@@ -55,7 +67,10 @@ export function Dock() {
           to={to}
           end={end}
           title={t(key)}
-          onClick={to === '/' ? () => resetFilters() : undefined}
+          onClick={(e) => {
+            if (to === '/') resetFilters();
+            door(to)(e);
+          }}
           aria-current={to === '/' && myList ? false : undefined}
           className={({ isActive }) => clsx(cell, ink(isActive && !(to === '/' && myList)))}
         >
@@ -65,7 +80,10 @@ export function Dock() {
       <NavLink
         to="/"
         title={t('menu.myList')}
-        onClick={() => setFilters({ favoritesOnly: true })}
+        onClick={(e) => {
+          setFilters({ favoritesOnly: true });
+          door('/')(e);
+        }}
         aria-current={myList ? 'page' : false}
         className={clsx(cell, 'max-[599px]:hidden', ink(myList))}
       >

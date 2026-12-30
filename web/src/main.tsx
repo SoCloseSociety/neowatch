@@ -15,6 +15,7 @@ import { applyDeviceFlags } from './lib/device';
 import { applyTheme } from './store/settingsStore';
 import { applyLang } from './lib/i18n';
 import { installSheetDrag } from './lib/feuille';
+import { installKeyboard } from './lib/keyboard';
 
 // Before the first render: data-tv (the 10-foot tokens), data-theme/motion and
 // <html lang>, so the first frame already has the right scale, style and language.
@@ -22,6 +23,7 @@ applyDeviceFlags();
 applyTheme();
 applyLang();
 installSheetDrag();
+installKeyboard();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
