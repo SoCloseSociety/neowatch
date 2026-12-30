@@ -76,6 +76,8 @@ async function doors(s, scale) {
   const { ctx, page } = await open(s, scale, '/');
   await lengthen(page);
   const go = async (press, what, expect) => {
+    // A cold server is still loading its radios: a page too short to scroll proves nothing.
+    await page.waitForFunction(() => { const m = document.querySelector('main'); return m && m.scrollHeight - m.clientHeight > 900; }, null, { timeout: 20000 }).catch(() => {});
     await still(page);
     await down(page);
     check((await y(page)) > 400, `${at} | ${what}: the page did not scroll, nothing proved`);

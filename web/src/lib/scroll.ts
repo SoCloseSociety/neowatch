@@ -38,6 +38,7 @@ function toTop() {
 }
 
 function restore(y: number) {
+  if (!y) return toTop(); // nothing to wait for: a scroll made right after must hold
   stopWaiting();
   const until = performance.now() + WAIT_MS;
   let since = 0;
