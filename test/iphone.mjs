@@ -12,12 +12,14 @@ import { chromium } from 'playwright';
 const DIST = path.resolve(process.env.DIST || path.join(path.dirname(fileURLToPath(import.meta.url)), '../web/dist'));
 const { SHOTS } = process.env;
 const BASE = 'http://neowatch.test';
+// an account whose address and plan are long: the row the phone cut at the card's edge
+const LONG = { id: 'u2', email: 'a-very-long-address-of-a-member@a-long-domain-name.example.com', name: 'Long', role: 'user', plan: 'premium', premium: false, planExpires: '2026-11-21T00:00:00Z', status: 'active', favorites: [], multi: [] };
 const ADMIN = { id: 'u1', email: 'admin@example.com', name: 'Demo', role: 'admin', plan: 'premium', favorites: [], multi: [] };
 const TITLES = ['Arrives', 'On its way', 'Refused: a title long enough to take several lines of the card', 'Missing'];
 const films = TITLES.map((title, i) => ({ id: `f${i}`, title, year: 1950 + i, description: '', genres: [], poster: `https://posters.test/${i}` }));
 const API = {
   '/api/auth/me': { user: ADMIN }, '/api/config': {}, '/api/films': { films },
-  '/api/admin/users': { users: [ADMIN] }, '/api/admin/config': { billingProvider: 'mock', warnings: [] },
+  '/api/admin/users': { users: [ADMIN, LONG] }, '/api/admin/config': { billingProvider: 'mock', warnings: [] },
   '/api/admin/channels/audit': { total: 10, online: 6, offline: 2, unchecked: 2, byCategory: {} },
   '/api/admin/blocklist': { urls: [] }, '/api/admin/sources': { sources: [] }, '/api/admin/epg': { sources: [] },
 };
@@ -74,6 +76,14 @@ try {
     }
     check(m.title.r <= w && m.spill <= 0, `${at} | admin: wider than the screen: ${m.who.join(' | ')}`);
     check(m.lines <= (w < 440 || lang === 'ru' ? 2 : 1), `${at} | admin: title on ${m.lines} lines`);
+
+    const acc = await page.evaluate(() => {
+      const box = document.querySelector('[data-accounts]') || document.querySelector('main table').parentElement; const b = box.getBoundingClientRect();
+      const cells = [...box.querySelectorAll('tbody td')].map((c) => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect(); });
+      return { rows: box.querySelectorAll('tbody tr').length, spill: box.scrollWidth - box.clientWidth, out: cells.filter((r) => r.width && (r.right > b.right + 0.5 || r.left < b.left - 0.5)).length, btn: [...box.querySelectorAll('button')].filter((x) => { const r = x.getBoundingClientRect(); return r.right > b.right + 0.5; }).length };
+    });
+    check(acc.rows === 2, `${at} | admin: ${acc.rows} account rows`);
+    if (w < 600) check(acc.spill <= 0 && acc.out === 0 && acc.btn === 0, `${at} | admin: the accounts leave their card (scroll ${acc.spill} px, ${acc.out} cells, ${acc.btn} buttons)`);
 
     await open('/films', '[data-key^="film:"]');
     await shot('films');

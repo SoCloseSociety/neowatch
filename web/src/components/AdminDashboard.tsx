@@ -171,9 +171,11 @@ export function AdminDashboard() {
             <Button type="submit" icon={<Plus size={16} aria-hidden="true" />}>{t('pages.admin.create')}</Button>
           </form>
 
-          <div className="overflow-x-auto rounded-field border border-line">
-            <table className="w-full text-left text-sous">
-              <thead className="bg-[var(--bg-2)]">
+          {/* On a phone the four columns did not fit: the last ones were cut at the card's edge with no sign of more.
+              Under 600 px each account is a block (address, role, plan, actions), nothing to scroll sideways. */}
+          <div data-accounts className="overflow-x-auto rounded-field border border-line">
+            <table className="w-full text-left text-sous max-sm:block">
+              <thead className="bg-[var(--bg-2)] max-sm:hidden">
                 <tr>
                   <th className="px-3 py-2 font-semibold text-ink-2">{t('account.email')}</th>
                   <th className="px-3 py-2 font-semibold text-ink-2">{t('account.role')}</th>
@@ -181,20 +183,20 @@ export function AdminDashboard() {
                   <th className="px-3 py-2 text-right font-semibold text-ink-2">{t('pages.admin.actions')}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:block">
                 {loading ? (
                   <tr><td colSpan={4} className="px-3 py-8"><div className="flex justify-center"><Spinner /></div></td></tr>
                 ) : (
                   users.map((u) => {
                     const expired = !u.premium && u.plan === 'premium';
                     return (
-                      <tr key={u.id} className="border-t border-line">
-                        <td className="px-3 py-2.5 text-ink">
+                      <tr key={u.id} className="border-t border-line max-sm:block max-sm:px-3 max-sm:py-2 max-sm:first:border-t-0">
+                        <td className="px-3 py-2.5 text-ink max-sm:block max-sm:px-0 max-sm:py-1 max-sm:[overflow-wrap:anywhere]">
                           <span translate="no">{u.email}</span>
                           {u.status !== 'active' && <Pill tone="alert" className="ml-2">{t('pages.admin.disabled')}</Pill>}
                         </td>
-                        <td className="px-3 py-2.5 text-ink-2">{u.role === 'admin' ? t('pages.admin.roleAdmin') : t('pages.admin.roleUser')}</td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-3 py-2.5 text-ink-2 max-sm:block max-sm:px-0 max-sm:py-1">{u.role === 'admin' ? t('pages.admin.roleAdmin') : t('pages.admin.roleUser')}</td>
+                        <td className="px-3 py-2.5 max-sm:block max-sm:px-0 max-sm:py-1">
                           <span className="flex flex-wrap items-center gap-2">
                             {u.premium ? <Pill tone="ok">{t('pill.premium')}</Pill> : <span className="text-ink-2">{expired ? t('pages.admin.expired') : t('account.free')}</span>}
                             {u.role !== 'admin' && u.plan === 'premium' && u.planExpires && (
@@ -205,8 +207,8 @@ export function AdminDashboard() {
                             )}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-center justify-end gap-1">
+                        <td className="px-3 py-2.5 max-sm:block max-sm:px-0 max-sm:py-1">
+                          <div className="flex items-center justify-end gap-1 max-sm:justify-start">
                             <Button variant="quiet" iconOnly onClick={() => setUserPlan(u.id, u.premium ? 'free' : 'premium')} aria-label={u.premium ? t('pages.admin.removePremium') : t('pages.admin.givePremium')} title={u.premium ? t('pages.admin.removePremium') : t('pages.admin.givePremium')} icon={<Crown size={16} aria-hidden="true" />} />
                             <Button variant="quiet" iconOnly onClick={() => patch(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })} aria-label={t('pages.admin.toggleAdmin')} title={t('pages.admin.toggleAdmin')} icon={<ShieldCheck size={16} aria-hidden="true" />} />
                             <Button variant="quiet" iconOnly onClick={() => patch(u.id, { status: u.status === 'active' ? 'disabled' : 'active' })} aria-label={u.status === 'active' ? t('pages.admin.disable') : t('pages.admin.enable')} title={u.status === 'active' ? t('pages.admin.disable') : t('pages.admin.enable')} icon={<Ban size={16} aria-hidden="true" />} />
