@@ -99,10 +99,13 @@ export function Films() {
                 className="lift group relative overflow-hidden rounded-card border border-line bg-card text-left"
               >
                 <span className="relative grid aspect-[2/3] place-items-center overflow-hidden bg-mini">
-                  {failed.has(f.id) ? (
-                    <FilmIcon size={30} className="text-ink-3" aria-hidden="true" />
-                  ) : (
-                    <img src={f.poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed((s) => new Set(s).add(f.id))} />
+                  {/* Under the poster: seen while it loads (archive.org takes about a second) and kept when there is none. */}
+                  <span data-vignette="" aria-hidden="true" className="flex w-full min-w-0 flex-col items-center gap-3 p-3 text-center">
+                    <FilmIcon size={30} className="shrink-0 text-ink-3" />
+                    <span className="line-clamp-5 w-full text-sous font-semibold text-ink-2 [overflow-wrap:anywhere]" translate="no">{f.title}</span>
+                  </span>
+                  {!failed.has(f.id) && (
+                    <img src={f.poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={() => setFailed((s) => new Set(s).add(f.id))} />
                   )}
                   <span
                     aria-hidden="true"

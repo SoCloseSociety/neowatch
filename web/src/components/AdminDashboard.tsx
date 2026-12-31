@@ -141,10 +141,13 @@ export function AdminDashboard() {
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-5xl px-[var(--gouttiere)] pb-16 pt-5">
         <div className="mb-2 flex flex-wrap items-center gap-3">
-          <Button variant="quiet" iconOnly onClick={back} aria-label={t('detail.back')} title={t('detail.back')} icon={<ArrowLeft size={18} aria-hidden="true" />} />
-          <div className="min-w-0 flex-1">
-            <Overline>{t('menu.admin')}</Overline>
-            <h1 className="m-0 text-titre font-semibold text-ink">{t('pages.admin.title')}</h1>
+          {/* Its own width is the base: the two buttons go under the title before they reach it. */}
+          <div className="flex min-w-0 flex-auto items-center gap-3">
+            <Button variant="quiet" iconOnly onClick={back} aria-label={t('detail.back')} title={t('detail.back')} icon={<ArrowLeft size={18} aria-hidden="true" />} />
+            <div className="min-w-0 flex-1">
+              <Overline>{t('menu.admin')}</Overline>
+              <h1 className="m-0 text-titre font-semibold text-ink [overflow-wrap:anywhere]">{t('pages.admin.title')}</h1>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={refreshCatalog} disabled={refreshing} icon={refreshing ? <Spinner className="h-4 w-4" /> : <RefreshCw size={16} aria-hidden="true" />}>
@@ -493,7 +496,7 @@ function SourcesManager() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <input required placeholder={t('pages.admin.sourceName')} aria-label={t('pages.admin.sourceName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input sm:w-56" />
           {mode === 'url' ? (
-            <input required type="url" placeholder="https://…/playlist.m3u" aria-label={t('pages.admin.link')} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} className="input flex-1" />
+            <input required type="url" placeholder="https://…/playlist.m3u" aria-label={t('pages.admin.link')} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} className="input min-w-0 flex-1" />
           ) : (
             <textarea required placeholder={'#EXTM3U\n#EXTINF:-1,…\nhttps://…'} aria-label={t('pages.admin.paste')} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} className="input min-h-[96px] flex-1 font-mono" />
           )}
@@ -570,7 +573,7 @@ function EpgManager() {
     <Card title={t('pages.admin.guide')} hint={t('pages.admin.guideHint')}>
       <form onSubmit={add} className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <input required placeholder={t('pages.admin.sourceName')} aria-label={t('pages.admin.sourceName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input sm:w-56" />
-        <input required type="url" placeholder="https://…/guide.xml.gz" aria-label={t('pages.admin.link')} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} className="input flex-1" />
+        <input required type="url" placeholder="https://…/guide.xml.gz" aria-label={t('pages.admin.link')} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} className="input min-w-0 flex-1" />
         <Button type="submit" disabled={busy} icon={busy ? <Spinner className="h-4 w-4" /> : <Plus size={16} aria-hidden="true" />}>{t('pages.admin.import')}</Button>
       </form>
       <ErrorLine text={error} />

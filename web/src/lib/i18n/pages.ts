@@ -191,7 +191,8 @@ export const pages = {
   'pages.legal.openAccount': { en: 'Open my account', fr: 'Ouvrir mon compte', ru: 'Открыть аккаунт' },
 
   // ── Admin ──
-  'pages.admin.title': { en: 'Administration', fr: 'Administration', ru: 'Администрирование' },
+  // \u00ad: where the word may break when the screen is narrower than it.
+  'pages.admin.title': { en: 'Adminis\u00adtration', fr: 'Adminis\u00adtration', ru: 'Администри\u00adрование' },
   'pages.admin.refresh': { en: 'Refresh catalog', fr: 'Rafraîchir le catalogue', ru: 'Обновить каталог' },
   'pages.admin.refreshed': { en: 'Catalog refresh started.', fr: 'Rafraîchissement lancé.', ru: 'Обновление каталога запущено.' },
   'pages.admin.sweep': { en: 'Check all channels', fr: 'Tester les chaînes', ru: 'Проверить каналы' },
