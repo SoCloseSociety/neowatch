@@ -35,14 +35,14 @@ def signingReady = ksStore && file(ksStore).exists() && ksStorePass && ksKeyPass
 
 android {
     namespace "co.soclose.neowatch.twa"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         // FROZEN: Sentinel House launches the app by this package (media.py PAQUET_NEOWATCH),
         // and assetlinks.json is bound to it. Never change it.
         applicationId "co.soclose.neowatch.twa"
         minSdk 23
-        targetSdk 34
+        targetSdk 36
         versionCode 8
         versionName "2.1.4"
     }

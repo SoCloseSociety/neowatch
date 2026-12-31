@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
@@ -42,6 +43,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -151,6 +153,8 @@ public class LauncherActivity extends Activity {
     private boolean isTv;
     private byte[] pendingSave;         // API 23-28: waiting for the "save as" screen's answer
     private final Rect visibleFrame = new Rect();
+    private int insetLeft, insetTop, insetRight, insetBottom;   // bars, cutout, keyboard (API 30+)
+    private int coveredByKeyboard;      // from the visible frame (every API)
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -164,6 +168,12 @@ public class LauncherActivity extends Activity {
         setContentView(root);
         isTv = isTelevision();
         if (!isTv) followKeyboard();
+        // Target 36: Android 13+ no longer calls onBackPressed (the manifest opts in, and
+        // Android 16 forces it), the Back gesture and the remote's Back key arrive here.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
 
         String saved = savedInstanceState == null ? null : savedInstanceState.getString(STATE_URL);
         String restored = saved == null ? null : ownUrl(Uri.parse(saved), false);
@@ -767,6 +777,14 @@ public class LauncherActivity extends Activity {
      * WebView never learns it is up and a focused field stays under it. Pad the root by the part
      * of it the keyboard covers (the visible frame ends at the keyboard's top). Where the window
      * does resize, nothing is covered and the padding stays 0. Phones and tablets only.
+     *
+     * Target 35+ on Android 15+: edge to edge is enforced (no opt-out at target 36). The window
+     * always lies under the bars and the display cutout, and never resizes for the keyboard.
+     * The root is padded by what the system reports (API 30+): a bar that is showing, the
+     * cutout (the punch hole of a phone, where the page was letterboxed before), the keyboard.
+     * The insets are consumed, so the WebView gets none and the page's own
+     * env(safe-area-inset-*) stays 0: one margin, never two. The larger of the two keyboard
+     * readings wins (API 30 to 34 under FLAG_FULLSCREEN may report only the visible frame).
      */
     private void followKeyboard() {
         final int[] at = new int[2];
@@ -776,8 +794,31 @@ public class LauncherActivity extends Activity {
             int covered = at[1] + root.getHeight() - visibleFrame.bottom;
             // Less than 15% of the screen is a navigation bar, not a keyboard.
             int pad = covered > root.getRootView().getHeight() * 0.15f ? covered : 0;
-            if (pad != root.getPaddingBottom()) root.setPadding(0, 0, 0, pad);
+            if (pad != coveredByKeyboard) {
+                coveredByKeyboard = pad;
+                padRoot();
+            }
         });
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((v, all) -> {
+                Insets bars = all.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = all.getInsets(WindowInsets.Type.ime());
+                insetLeft = bars.left;
+                insetTop = bars.top;
+                insetRight = bars.right;
+                insetBottom = Math.max(bars.bottom, ime.bottom);
+                padRoot();
+                return WindowInsets.CONSUMED;
+            });
+        }
+    }
+
+    private void padRoot() {
+        int bottom = Math.max(insetBottom, coveredByKeyboard);
+        if (root.getPaddingLeft() != insetLeft || root.getPaddingTop() != insetTop
+                || root.getPaddingRight() != insetRight || root.getPaddingBottom() != bottom) {
+            root.setPadding(insetLeft, insetTop, insetRight, bottom);
+        }
     }
 
     // ------------------------------------------------------------------ keys

@@ -3,6 +3,7 @@ package co.soclose.neowatch.twa;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
@@ -15,6 +16,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -185,6 +187,16 @@ public class WidgetConfigActivity extends Activity {
         s.setBackgroundColor(getColor(R.color.w_fond));
         s.setFillViewport(true);
         s.addView(col);
+        // Target 35+ on Android 15+: edge to edge is enforced, the window lies under the bars
+        // and no longer resizes for the keyboard. Keep the form between the bars, above the keyboard.
+        if (Build.VERSION.SDK_INT >= 30) {
+            s.setOnApplyWindowInsetsListener((v, all) -> {
+                Insets i = all.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
         setContentView(s);
 
         if (avecChoix()) {

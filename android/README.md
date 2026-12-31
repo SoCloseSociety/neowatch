@@ -8,7 +8,7 @@ dependencies, a ~250 kB APK. Since v2.1.0 it also carries three **phone home-scr
 - Package: **`co.soclose.neowatch.twa`** (FROZEN: Sentinel House launches the app by this
   package, and `web/public/.well-known/assetlinks.json` is bound to it). The `.twa` suffix is
   historical; the app is no longer a TWA.
-- versionCode **8**, versionName **2.1.4** (2.1.3 was versionCode 7, 2.1.2 was 6, 2.1.1 was 5, 2.1.0 was 4, 2.0.0 was 3), minSdk 23, targetSdk 34, compileSdk 35.
+- versionCode **8**, versionName **2.1.4** (2.1.3 was versionCode 7, 2.1.2 was 6, 2.1.1 was 5, 2.1.0 was 4, 2.0.0 was 3), minSdk 23, targetSdk 36, compileSdk 36 (34 / 35 until 31/12/2026; version 8 was in the code since 30/10/2026 but never built nor shipped, so the number is kept).
 - Signed with the **existing** NEOWATCH key (alias `my-key-alias`, SHA-256
   `C8:6E:CD:...:F2:61`), so it installs over v1/v2 and the verified deep links keep working.
 
@@ -35,9 +35,10 @@ so the app now hosts the site in its own WebView. Same package, same key, same d
 | Splash (2.1.4) | A cold start shows the Lunaire ink with the icon, the NEOWATCH wordmark in bone and a thin mint line that breathes (`showSplash()`, plain views over the WebView, none focusable: keys still reach the page). It goes with a 220 ms fade on the page's **first paint** (`onPageCommitVisible`), on the offline page (its Retry must be seen) or after 8 s, whichever comes first; never on a warm deep link (`onNewIntent`). Android 12+ (`values-v31/themes.xml`) draws its system splash in the same ink with the same icon, so start-up is one continuous screen. Before: the screen stayed dark for the whole first round trip (2 to 4 s on a far network; Fold audit, 30/10/2026). |
 | Soft keyboard (phones) | Under a fullscreen window `adjustResize` is ignored (API 23 to 29), so the window never shrank for the keyboard and a field in the lower half (sign-in password, register) stayed under it. The shell pads its root by the part of the screen the keyboard covers (`getWindowVisibleDisplayFrame`, more than 15% of the screen = a keyboard); where the window does resize, that part is 0 and nothing changes. Not on a TV. |
 | Downloads | A file the page makes itself (a `blob:` of our origin, the account's "Download my data") is saved by the shell: the WebView never saves an `a[download]` itself and no other app can open a `blob:`. The page reads the blob (`fetch`, as text, 2 MB max) into `window.__nwSave[<random key>]` and the shell polls it with `evaluateJavascript` (no JavaScript interface, which iframes would see too). API 29+: written to Downloads (no permission). API 23 to 28: a "save as" screen. A toast always says whether the file was saved. Any other download URL goes to the system like a foreign link. |
+| Edge to edge (target 36) | On Android 15+ a target 35+ app always lies under the bars and the cutout, and the opt-out is gone at 36. The shell hides the bars (immersive) and pads its root by what the system still reports (API 30+): a bar that shows, the display cutout (the page was letterboxed under a punch hole before, it still is), the keyboard. The insets are consumed, so the page's `env(safe-area-inset-*)` stays 0 and there is one margin, never two. The widget options screen pads its form the same way. Not on a TV (no bars, no cutout). |
 | Fullscreen video | `onShowCustomView` / `onHideCustomView`; Back leaves fullscreen first. |
 | Screen | `FLAG_KEEP_SCREEN_ON` only while audio/video is actually playing (polled every 15 s), so an idle home screen still lets the TV screensaver / standby kick in. |
-| Keys | D-pad / Enter go to the page (the web app has its own spatial navigation). **Back** (2.1.1): leave fullscreen, else ask the page through `window.__nwBack()` (the web app's one Back contract, `web/src/lib/spatialNav.ts`): `true` = handled (closed the player / a modal, went back a page, a deep link with no history went Home, or the "Press Back again to exit" toast), `false` = nothing left (second Back within the toast window): `finish()`; no hook (older site, page still loading) = `WebView.goBack()` if possible, else `finish()`. The JS answer has a **300 ms budget**: past it, the shell does the history Back itself and ignores the late answer, so Back never feels dead. **Play/Pause** (remote media key): a Space keydown is dispatched to the page (the player toggles on Space) only when a `<video>` exists. |
+| Keys | D-pad / Enter go to the page (the web app has its own spatial navigation). At target 36, Android 16 no longer calls `onBackPressed`: the manifest sets `enableOnBackInvokedCallback` and the shell registers an `OnBackInvokedCallback` (API 33+) that runs the same Back logic (older Android keeps `onBackPressed`). **Back** (2.1.1): leave fullscreen, else ask the page through `window.__nwBack()` (the web app's one Back contract, `web/src/lib/spatialNav.ts`): `true` = handled (closed the player / a modal, went back a page, a deep link with no history went Home, or the "Press Back again to exit" toast), `false` = nothing left (second Back within the toast window): `finish()`; no hook (older site, page still loading) = `WebView.goBack()` if possible, else `finish()`. The JS answer has a **300 ms budget**: past it, the shell does the history Back itself and ignores the late answer, so Back never feels dead. **Play/Pause** (remote media key): a Space keydown is dispatched to the page (the player toggles on Space) only when a `<video>` exists. |
 | Offline | A main-frame network error (or 502/503/504 on the page itself) shows a tiny dark page "No connection. Retrying..." with a focused Retry button, in a separate WebView so it never enters the site's back history. Retries 10 s after each failed attempt (immediately on Retry; paused while the app is in the background). |
 | Robustness | Renderer crash (`onRenderProcessGone`, low-RAM TV chips) rebuilds the WebView and reopens the current page instead of killing the app. |
 
@@ -138,7 +139,7 @@ listed". Seen then and not re-checked: `/api/epg/now` sometimes returned `next` 
 
 ## Build
 
-Toolchain: JDK 17, Android SDK (`platforms;android-35`, `build-tools;35.0.0`), Gradle 8.11.1 via
+Toolchain: JDK 17, Android SDK (`platforms;android-36`, `build-tools;36.0.0`), Gradle 8.11.1 via
 the wrapper, AGP 8.9.3 (same as Sentinel House Android; already in `~/.gradle` on the Mac).
 
 ```bash
@@ -166,7 +167,7 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 ### Verify before shipping
 
 ```bash
-BT=$ANDROID_HOME/build-tools/35.0.0
+BT=$ANDROID_HOME/build-tools/36.0.0
 APK=app/build/outputs/apk/release/app-release.apk
 $BT/apksigner verify --print-certs $APK | grep SHA-256
 #   must equal (lowercase, no colons) the fingerprint in web/public/.well-known/assetlinks.json:

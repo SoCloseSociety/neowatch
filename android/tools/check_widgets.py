@@ -206,6 +206,23 @@ class TestShell(unittest.TestCase):
         # Under the fullscreen theme adjustResize is ignored (API 23-29).
         self.assertIn("if (!isTv) followKeyboard();", self.code)
 
+    def test_target_36_nothing_under_the_bars_and_back_still_answers(self):
+        # Target 35+ enforces edge to edge on Android 15+ (no opt-out at 36): the root must be
+        # padded by the bars, the cutout and the keyboard, and consume them (one margin, not two).
+        gradle = (ANDROID / "app/build.gradle").read_text(encoding="utf-8")
+        self.assertRegex(gradle, r"targetSdk 3[6-9]")
+        m = re.search(r"private void followKeyboard\(\) \{(.*?)\n    \}\n", self.code, re.S)
+        self.assertIsNotNone(m)
+        for mot in ("systemBars()", "displayCutout()", "Type.ime()", "WindowInsets.CONSUMED"):
+            self.assertIn(mot, m.group(1))
+        self.assertNotIn("windowOptOutEdgeToEdgeEnforcement", self.code)
+        # Android 16 no longer calls onBackPressed at target 36: the callback must be registered.
+        self.assertIn("registerOnBackInvokedCallback(", self.code)
+        manifest = (ANDROID / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn('android:enableOnBackInvokedCallback="true"', manifest)
+        options = (ANDROID / "app/src/main/java/co/soclose/neowatch/twa/WidgetConfigActivity.java").read_text(encoding="utf-8")
+        self.assertIn("setOnApplyWindowInsetsListener", options)
+
     def test_a_cold_start_shows_the_splash_until_the_page_paints(self):
         # Fold audit (30/10/2026): a dark screen for the whole first round trip. The splash
         # must be up before the first load and go on the page's first paint, on the offline
