@@ -191,9 +191,9 @@ public class WidgetConfigActivity extends Activity {
         // and no longer resizes for the keyboard. Keep the form between the bars, above the keyboard.
         if (Build.VERSION.SDK_INT >= 30) {
             s.setOnApplyWindowInsetsListener((v, all) -> {
-                Insets i = all.getInsets(WindowInsets.Type.systemBars()
+                Insets bords = all.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                v.setPadding(bords.left, bords.top, bords.right, bords.bottom);
                 return WindowInsets.CONSUMED;
             });
         }
